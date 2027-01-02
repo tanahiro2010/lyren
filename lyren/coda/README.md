@@ -112,11 +112,12 @@ function whose own name starts with `gr_` or `rule_` gets a name with a number t
 
 ## Wire v2
 
-Output matches `//coda/graph:optimize`
-[Wire v2](../../coda/graph/wire.md#the-way-back) (no optional names; unverified by
-`verify`; inline operand literals cost 0 runtime steps). Limits: 4,095 functions, 512
-signatures, 16,384 constants, 65,536 constant/type/function references (exceeding
-returns `limit steps`; modules within limits may still exceed the reader).
+Output matches [Wire v2](../../coda/graph/wire.md#the-way-back) from
+`//coda/graph:optimize`. It omits optional names and does not go through `verify`.
+Inline operand literals cost no runtime steps. The writer allows 4,095 functions,
+512 signatures, 16,384 constants and 65,536 references to constants, types and
+functions. Exceeding any of these limits gives `limit steps`. A module that fits
+can still exceed the [reader's limits](../../coda/graph/wire.md#answers).
 
 * [wire2_code.lyr](wire2_code.lyr) emits function bodies immediately with gaps for table indices; [wire2_write.lyr](wire2_write.lyr) appends patched bodies using [output.lyr](output.lyr) word-then-byte copies (only missing bytes set overflow; final bodies must leave room for small sections; [Suite 75](../../tests/compiler/coda/next/pairs.lyr) tests 507 functions and 1,017 constants).
 * [wire2.lyr](wire2.lyr) hashes constants using the high 15 bits for the initial slot, mixes the high half again for an odd increment, and probes `(slot * 5 + inc) mod 32768` (`<= 50%` load; checks both halves and type; keeps first row number).

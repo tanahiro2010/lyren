@@ -177,7 +177,7 @@ These are refused by the designs themselves:
 
 | Program | Why | What does it instead |
 | --- | --- | --- |
-| [Recursive closure][own] leaving | No fixed size | [Package][pkg] ([#9428][i9428]) |
+| An [escaping closure][own] that holds its own kind | No fixed size | [Package][pkg] |
 | A place in a state whose size is [found while it runs](programs.md#places-of-a-size-that-is-an-input) | The state would grow after somebody has its address | A vec |
 | A cleanup whose need of room does not follow from its value | It could be refused in the middle | A bound in the type |
 | A pointer that is [computed without a known origin](hosts.md#3-pointers-of-the-program-and-of-c) | Its bounds are not known | A loan or a mapping as the origin |
@@ -244,8 +244,9 @@ heap and charges [no provider](exact_ints.lyr) (`exact_no_request`).
   dictionaries. An overload, closure or run-time choice keeps the ordinary
   calling convention. See [the recursive example](../../tests/compiler/coda/next/callback_programs.txt).
 - Evidence that comes as a value is a record of functions, in the tagged form.
-- A [package](programs.md#6-instances) for `dyn`, which is not built, would take one
-  [load and one indirect call](../.x/spec/56-dynamic-dispatch.md#cost) for each call.
+- Coda does not yet lower [`dyn` packages](programs.md#6-instances). A call costs
+  [one load and one indirect call](../.x/spec/56-dynamic-dispatch.md#cost) unless
+  the compiler knows the type and calls directly.
 
 ### Constants
 
@@ -455,7 +456,7 @@ The second table has what is only not built. No chapter speaks against it.
 | A `join` or a `race` with tasks that a function or a value gets. One that has a name or a `match` around it [runs](suspension.md#tasks-of-a-scope) if each use awaits it, or each one is a child of a group | None yet |
 | A closure that composes functions with functions as inputs, as the function value it gives [holds another one](moved_envs.lyr) | `MEM.OWN.053`, [`composed_over_functions`](../../tests/compiler/coda/next/program_refusals.txt) |
 | A function at all types that gives a provider, one that takes a loan beside it, and one that gives it as a future and takes an owner. Any other call [runs in its own place](providers.md#functions-that-give-a-provider) | [`provider_of_a_future_beside_an_owner`](../../tests/compiler/coda/next/program_refusals.txt) |
-| [Cancelled clause][cc] owner, not [one box][box] | [`EFF.HANDLE.950`][owners] |
+| Returning a [whole owner][cc] beyond [one box][box] | [`EFF.HANDLE.950`][owners] |
 | A place that starts at a multiple of 2^30, which no frame has | [`layout_frame_offset_wrap`](../../tests/compiler/coda/next/refusals.txt) |
 | `bytes` in a constant that a call gives, and a loan of a constant for every type that does not fit into words | [`constant_cut`, `open_constant_lent`](../../tests/compiler/coda/next/program_refusals.txt) |
 | A `spawn` in a turn that may go on without its result. The scope needs [room for each turn](suspension.md#9-what-stays-open) ([#3582](https://github.com/lyren-lang/lyren/issues/3582)). In an arm without `next` it runs | `MEM.BORROW.427`, `scope_repeated_spawn`, [`scope_spawn_around_last_turn`, `scope_spawn_before_next`](../../tests/compiler/coda/next/program_refusals.txt) |
@@ -487,7 +488,6 @@ still need tests as each step lands.
 
 [own]: programs.md#functions-as-values
 [pkg]: ../.x/spec/56-dynamic-dispatch.md#functions
-[i9428]: https://github.com/lyren-lang/lyren/issues/9428
 [cc]: ../.x/spec/28-computation.md#cancelled-clauses
 [box]: links.md#requests-that-wait
 [owners]: ../.x/tests/effects/handlers/cancelled_owners.lyr

@@ -335,11 +335,11 @@ Starting from `main` (or library exports), the [worklist](instances.lyr) special
 
 A pre-pass over the *use graph* detects growing cycles (e.g., `(a, a)`, `box a`, closures) and excludes those type params (using descriptions) and function params (using values) from keys.
 
-Existential function packages and
-[`dyn`](https://github.com/lyren-lang/lyren/issues/9318) are not built yet. In
-[chapter 56](../.x/spec/56-dynamic-dispatch.md#cost), a handle is the address and one
-word that names a constant record. A call is one load and one indirect call, and
-dropping an owner runs the hidden destructor.
+Coda does not yet lower `dyn` packages, including packages of functions.
+[Chapter 56](../.x/spec/56-dynamic-dispatch.md#cost) gives a handle two words,
+the address and a reference to a constant record. A call takes one load and one
+indirect call. When the compiler knows the type, it calls directly and the record
+goes away. Dropping an owner runs the hidden destructor.
 
 ### Functions as values
 
@@ -368,9 +368,8 @@ self-referential closure escapes into a cell, block or task.
 
 [Chapter 28](../.x/spec/28-computation.md#functions) rules out hidden
 allocation. It requires explicit storage, a lifetime and operations to
-call and drop an open package. That is a
-[package of a function](../.x/spec/56-dynamic-dispatch.md#functions),
-`box (dyn (a -> b))`, which is not built yet.
+call and drop an open package. For example, `box (dyn (a -> b))` owns a
+[package of a function](../.x/spec/56-dynamic-dispatch.md#functions).
 
 Polymorphic function inputs (`({a} -> a -> a)`) that a call names get
 [copies](links.md#functions-that-work-at-many-types). Coda refuses the
