@@ -105,6 +105,8 @@ let choose : bytes -> u32 :=
       let _ := emit product;
       consumers p
     )
+    // The report filters run on the host. Only the tooling suite lints them.
+    | _ when under p ".x/languages"     -> emit "7"
     | _ when under p ".x" -> match source p with
       | true  -> emit "binaries cli_tests library_tests sizes 7 9 32 72"
       | false -> 0

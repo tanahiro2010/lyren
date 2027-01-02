@@ -81,7 +81,12 @@ if [[ -n $suites ]]; then
     linux=true
     echo "precheck: native $suites"
 fi
-if "$dry" || ! "$linux"; then exit 0; fi
+echo 'precheck: tracked source languages'
+if "$dry"; then exit 0; fi
+
+# Check names and executable bits on the tree we would push, using the
+# same inventory as probes verify. Keep the build out of the private index.
+"$lyr" build .x/languages/languages.lyr --out "$work/languages"
 
 # A private index includes unstaged edits, additions and deletions without
 # altering the user's index. Never mix native tools with the host boot.
@@ -93,8 +98,11 @@ if "$dry" || ! "$linux"; then exit 0; fi
     export GIT_ALTERNATE_OBJECT_DIRECTORIES=$objects
     git read-tree HEAD
     git add -A -- .
-    git archive --prefix=tree/ "$(git write-tree)" > "$work/tree.tar"
+    tree=$(git write-tree)
+    git ls-tree -rlz "$tree" | "$work/languages"
+    if "$linux"; then git archive --prefix=tree/ "$tree" > "$work/tree.tar"; fi
 )
+if ! "$linux"; then exit 0; fi
 if selected keys; then
     git archive --prefix=base/ "$base" > "$work/base.tar"
 fi

@@ -28,6 +28,7 @@ expect tests/compiler/tooling/order.lyr 7
 expect .config.lyr all sizes binaries
 expect .x/tool_sizes.lyr sizes
 expect .x/tasks.lyr launcher
+[[ $("$choose" .x/languages/languages.lyr) == 7 ]]
 expect .x/ci/cli.files cli_tests library_tests
 expect coda/README.md keys
 expect $'lyren/std/name with\na break.lyr' 53

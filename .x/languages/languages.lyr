@@ -159,6 +159,8 @@ let use_of : str -> str -> use :=
 // until somebody decides to add it here. The first boot joins its units with join.sh
 // before there is a tool in Lyren. tasks.sh is the part of x.sh that builds
 // the task runner. The display calls it only when it needs that program.
+// The precheck scripts snapshot Git inputs, boot the Linux guest, replay
+// the native runner and test its launcher. The selector itself is Lyren.
 // The two site scripts start from
 // the same seed, on a host without an installed driver, and hand over to
 // site/tools/build.lyr. The experiment runner uses Bash to join sources from
@@ -186,6 +188,10 @@ let listed : str -> option use :=
   | ".x/lyre.sh"        -> some (count shell)
   | ".x/play.sh"        -> some (count shell)
   | ".x/move_branch.sh" -> some (count shell)
+  | ".x/ci/precheck.sh" -> some (count shell)
+  | ".x/ci/precheck_linux.sh"       -> some (count shell)
+  | ".x/ci/precheck_test.sh"        -> some (count shell)
+  | ".x/ci/precheck_vm.sh"          -> some (count shell)
   | ".x/progress/open_issues.sh"    -> some (count shell)
   | "site/build.sh"                 -> some (count shell)
   | "site/build_wasm.sh"            -> some (count shell)

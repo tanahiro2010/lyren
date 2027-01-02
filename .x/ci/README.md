@@ -59,7 +59,9 @@ After [boot](../setup.md), fetch and rebase onto `origin/main`. Run
 The [launcher](precheck.sh) finds paths changed since the merge base with
 `origin/main`, including local commits, staged and unstaged edits, deletions,
 both sides of renames and untracked files outside the ignore rules. It runs
-the six shared checks first. The [selector](../../tests/compiler/precheck.lyr)
+the six shared checks first. It also runs the [language inventory](../languages/README.md)
+on a private Git tree, so an unlisted script fails locally even before it
+has been committed. The [selector](../../tests/compiler/precheck.lyr)
 adds checks for the union of those paths. For example, a change under
 `coda/arch/x64` selects the CLI and library tests, the binaries, the size
 table, tooling, source probes and native Coda suites.
