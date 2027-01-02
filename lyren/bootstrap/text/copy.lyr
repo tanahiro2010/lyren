@@ -15,23 +15,35 @@ let env.std.text.rules.substrings.(next_span)
 // The text with every place of a part replaced, from left to right. The empty
 // part has no place.
 let {pub} replace : bytes -> bytes -> bytes -> bytes :=
-  | part other text -> (
-    let places := find.count part text;
-    let result := alloc (size text + places * size other - places * size part);
-    let _      := replace_into result part other text places 0 0;
-    result
+  | part other text -> match size part with
+    | 0 -> drop 0 text
+    | _ -> (
+      let (places, starts) := starts_of part text 0 0 [];
+      let length := size text + places * size other - places * size part;
+      let result := alloc length;
+      let _      := replace_back result part other text starts (size text) length;
+      result
+    )
+
+// How many places a part has and where each starts, the last one first.
+let starts_of : bytes -> bytes -> u32 -> u32 -> [u32] -> (u32, [u32]) :=
+  | part text at places starts -> (
+    let (present, (start, after)) := next_span part text at;
+    match present with
+      | false -> (places, starts)
+      | true  -> starts_of part text after (places + 1) [start, ..starts]
   )
 
-let replace_into : bytes -> bytes -> bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
-  | region part other text places start at -> match places with
-      | 0 -> part_into region text start (size text) at
-      | _ -> (
-        let (present, (stop, after)) := next_span part text start;
-        match present with
-          | false -> at
-          | true  -> part_into region text start stop at
-            |> into region other
-            |> replace_into region part other text (places - 1) after
+// Fill a region from its end: the text up to stop belongs before end.
+let replace_back : bytes -> bytes -> bytes -> bytes -> [u32] -> u32 -> u32 -> u32 :=
+  | region part other text starts stop end -> match starts with
+      | [] -> part_into region text 0 stop 0
+      | [start, ..rest] -> (
+        let after := start + size part;
+        let at    := end - (stop - after);
+        let _     := part_into region text after stop at;
+        let _     := into region other (at - size other);
+        replace_back region part other text rest start (at - size other)
       )
 
 let {pub} repeat : u32 -> bytes -> bytes :=
