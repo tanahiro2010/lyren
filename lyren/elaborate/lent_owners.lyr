@@ -145,12 +145,15 @@ let grouped_owner_call : bytes -> u32 -> u32 -> u32 -> u32 :=
     | 8 when node_detail b call = 0 -> match next_sibling b (last_braces b head) with
       | 0 -> 0
       | arg when 0 < next_sibling b arg -> 0
-      | arg -> match owner_operand b arg with
-        | 0     -> 0
-        | value -> match owner_callee b unit head (node_kind b value = tree_apply) with
-          | 0    -> 0
-          | name -> store_word b (call + 12) (take_callee b head name)
+      | arg -> owner_operand b arg |> open_callee b unit call head
     | _                             -> 0
+
+let open_callee : bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
+  | b unit call head value -> match value with
+    | 0 -> 0
+    | _ -> match owner_callee b unit head (node_kind b value = tree_apply) with
+      | 0    -> 0
+      | name -> store_word b (call + 12) (take_callee b head name)
 
 // Look through plain parentheses and explicit type arguments before
 // changing any links. A value argument in p |> (f x) must stay grouped.

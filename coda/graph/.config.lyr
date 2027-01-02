@@ -509,6 +509,7 @@ let loop_writers : target -> target -> [target] :=
   | twice loads -> [
     three "strides" arms twice loop_shape,
     over "reordered" (pair "lifetimes" annex loads),
+    over "prefetch" (pair "gathers" annex loads),
   ]
 
 let build_rewrite :

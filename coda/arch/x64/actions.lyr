@@ -233,7 +233,8 @@ let load_plain : bytes -> u32 -> u32 -> width -> u32 -> u32 -> u32 :=
 // Software prefetch hint: non-faulting, no bounds check needed.
 let prefetch_at : bytes -> u32 -> u32 -> u32 :=
   | b at to -> (
-    let (from, next) := reach_in b (cells.load b (at + 2)) one (distances.of b at) true to;
+    let addr := cells.load b (at + 2);
+    let (from, next) := reach_in b addr one (distances.of b at) true to;
     encoder.prefetch b from next
   )
 
