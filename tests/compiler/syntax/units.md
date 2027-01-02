@@ -1,10 +1,10 @@
 # Syntax test units
 
-Each program of the [syntax tests](README.md) is one C0 unit. The
-[document runner](../document/runner.lyr) concatenates the fourteen library
-sources of [lyren/syntax](../../../lyren/syntax/README.md) in their
-documented order, leaving out the layout or the observation where a row
-below says so, then [checks.lyr](checks.lyr), the sources listed here and
+Each [syntax test](README.md) is one C0 unit. The
+[document runner](../document/runner.lyr) starts with memory, the
+[parser](../../../lyren/syntax/parser.files) and the output buffer.
+It adds the observation and [layout](../../../lyren/syntax/layout.files)
+where needed, then [checks.lyr](checks.lyr), the sources listed below and
 the program itself. C0 once read at most 81,919 bytes after trimming, so a
 unit carries only what its program uses. Layouts, settled, broken, drawn
 and corpora take more tokens than the 21,998 that C0 once read, so the runner
@@ -156,29 +156,44 @@ library grows.
 
 ## Run on Apple silicon
 
-Build each program like any C0 unit. Most programs are over C0's 122,879
-source bytes, so the runner compiles them with the
-[wide compiler](../../../lyren/bootstrap/c0/core/README.md#units-with-more-tokens), as
-here with `c0_wide`, `lower` and `cases`, the case reader, built as
-[the cases by hand](../../../lyren/.x/tests/reproduce.md) say:
+From the root of a trusted checkout, use Bash and the Xcode Command Line
+Tools. Run [`./x boot`](../../../.x/setup.md#on-apple-silicon) first. The
+[document runner](../document/runner.lyr) replays 21 cases from three shards.
+Build the case reader and the replay with the
+[wide compiler](../../../lyren/bootstrap/c0/core/README.md#units-with-more-tokens).
+The boot's `darwin_arm64` writes a Mach-O object for the system linker.
 
-```text
-bash .x/join.sh lyren/syntax/{memory.lyr,parser.files,output.lyr,observe.lyr} \
-  tests/compiler/syntax/{checks,rewrite,breaks,rename,rows,requests,bars}.lyr > bars.lyr
-c0_wide < bars.lyr > bars.b0
-lower < bars.b0 > bars.o
-ld -arch arm64 -platform_version macos 13.0 13.0 \
-  -syslibroot "$sdk" -lSystem -o bars bars.o
+```bash
+set -eo pipefail
+tools=$(dirname "$(cat .work/boot-path)")/workspace-tools
+sdk=$(xcrun --sdk macosx --show-sdk-path)
+work=$(mktemp -d .work/bars.XXXXXXXX)
+build_unit() {
+  local name=$1
+  shift
+  bash .x/join.sh "$@" | "$tools/c0_wide" | "$tools/darwin_arm64" > "$work/$name.o"
+  /usr/bin/ld -arch arm64 -platform_version macos 13.0 13.0 \
+    -syslibroot "$sdk" -lSystem -o "$work/$name" "$work/$name.o"
+}
+build_unit cases \
+  lyren/syntax/{memory.lyr,lexer.files,output.lyr,characters.lyr,text.lyr} \
+  tests/compiler/syntax/checks.lyr \
+  lyren/.x/runner/{summary,ir,claims,cases,lists,runs,aliases,previews,pairs}.lyr
+build_unit bars lyren/syntax/{memory.lyr,parser.files,output.lyr,observe.lyr} \
+  tests/compiler/syntax/{checks,rewrite,breaks,rename,rows,requests,bars}.lyr
 for shard in infix clauses recovery; do
-  printf R | cat - "lyren/.x/tests/syntax/bars/$shard.lyr" | cases
-done > bars.requests
-./bars < bars.requests
+  printf R | cat - "lyren/.x/tests/syntax/bars/$shard.lyr" | "$work/cases"
+done > "$work/bars.requests"
+"$work/bars" < "$work/bars.requests"
 ```
 
-It prints `bars: 21 cases, 5 rewrites each`. The other programs take the
-sources the table at the top lists, in that order. C0 rejects a trimmed
-unit over its limit with `E1@122879`, so measure the trimmed size of each
-program before adding to the library or the shared helpers. A native
+Expect `bars: 21 cases, 5 rewrites each`. If the linker reports an unknown
+file type, run `file "$work/bars.o"`. The Linux tool `lower` writes an x86-64
+ELF executable. Check the tool path and rebuild both units with `darwin_arm64`.
+
+Use the sources in the table above in order for each other program.
+Check the trimmed size before adding to shared helpers. The ordinary
+compiler reports `E1@122879` when a unit exceeds its input limit. A native
 build of the line or width lint reads one file on standard input, as in
 `lint < tests/compiler/syntax/drawn.lyr`. It ignores a path argument, so a
 silent run with a path but empty input proves nothing.
