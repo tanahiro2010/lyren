@@ -589,18 +589,20 @@ value 5000000
 $ exec --interpret join.lyr
 ok joins what parts has cut
 ok does what replace does
+ok changes one byte for another as the parts do
 ok puts a gap between texts and nowhere else
 ok counts the gaps between the parts
 ok counts without overlap
-5 passed
+6 passed
 [0]
 $ exec --native join.lyr
 ok joins what parts has cut
 ok does what replace does
+ok changes one byte for another as the parts do
 ok puts a gap between texts and nowhere else
 ok counts the gaps between the parts
 ok counts without overlap
-5 passed
+6 passed
 [0]
 $ exec --interpret terminated.lyr
 empty true lens true nuls true dbl true

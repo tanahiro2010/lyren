@@ -11,17 +11,17 @@
 // function.
 let env.core.(
   arith.(div),
-  array.(slice),
+  array.(slice, vec),
   bool.(bool, decide_bool, false, true),
-  effect.(fail),
+  effect.(fail, state),
   failure.(oom),
-  mem.(alloc, ref),
+  mem.(alloc, arena, mut, ref),
   num.(u8, u32, u64),
   option.(none, option, some),
   result.(err, ok),
   text.(bytes, str, string),
 )
-let env.std.(list, list.(cons, list, nil), text.search, text.utf8)
+let env.std.(list, list.(cons, list, nil), text.normal, text.search, text.utf8)
 let {pub} env.std.text.normal.(
   as_str, canonical_equal, decomposed, is_nfc, is_nfd, nfc, nfd, nfd_view, normalized,
 )
@@ -371,6 +371,8 @@ let grow : u32 -> str -> string -> string / alloc, fail oom :=
 let {pub} replace : str -> str -> str -> string / alloc, fail oom :=
   | gap _ text when str.len text < str.len gap -> "${text}"
   | gap _ text when str.len gap = 0            -> "${text}"
+  | gap other text when str.len gap = 1 ∧ str.len other = 1 ->
+    swap (str.bytes gap) (str.bytes other) text
   | gap other text -> (
     let key := key_for gap;
     match seek 0 key (str.bytes text) with
@@ -380,6 +382,39 @@ let {pub} replace : str -> str -> str -> string / alloc, fail oom :=
           "${between 0 at text}"
         )
   )
+
+// A text of one byte is ASCII, so changing one such byte for another keeps UTF-8.
+// One copy takes every change, however many there are.
+let swap : bytes -> bytes -> str -> string / alloc, fail oom :=
+  | gap other text when 0 < slice.len gap ∧ 0 < slice.len other -> (
+    let old   := gap[0];
+    let new   := other[0];
+    let data  := str.bytes text;
+    let first := search.next_first old 0 data;
+    match first < slice.len data with
+      | false -> "${text}"
+      | true  -> (
+        let room   := arena 4294967295;
+        let buffer := mut (vec.empty_in room ());
+        match vec.append data buffer with
+          | ok _  -> ()
+          | err _ -> fail (oom ());
+        swap_from first old new (mut buffer[0..vec.len buffer]);
+        normal.text_of buffer
+      )
+  )
+  | _ _ text -> "${text}"
+
+let swap_from : u32 -> u8 -> u8 -> mut {r} (slice u8) -> () / state r :=
+  | at old new data when at < slice.len data -> (
+    match data[at] with
+      | byte when byte = old -> (
+        data[at] := new;
+      )
+      | _                    -> ();
+    swap_from (at + 1) old new data
+  )
+  | _ _ _ _ -> ()
 
 // Whether all of a text follows a pattern, in which each * stands for any text and also
 // for an empty one. Every other character stands for itself, so no pattern is wrong.

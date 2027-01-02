@@ -2,6 +2,7 @@
 // texts have gaps at the ends, side by side and overlapping, and letters of two and
 // three bytes.
 let env.core.(
+  bool.(decide_bool, false, true),
   effect.(fail),
   failure.(oom),
   mem.(alloc),
@@ -16,6 +17,8 @@ let main :=
       every there_and_back
     with it "does what replace does"
       every replaced
+    with it "changes one byte for another as the parts do"
+      every swapped
     with it "puts a gap between texts and nowhere else"
       few ()
       growing 40
@@ -46,6 +49,12 @@ let there_and_back : str -> str -> () / missed, alloc, fail oom :=
 let replaced : str -> str -> () / missed, alloc, fail oom :=
   | gap line ->
     expect (text.parts gap line |> text.join "<>") (text.replace gap "<>" line)
+
+// A gap and a text of one byte each take another way than the longer ones above.
+let swapped : str -> str -> () / missed, alloc, fail oom :=
+  | gap line -> match decide_bool (str.len gap = 1) with
+    | true  -> expect (text.parts gap line |> text.join "+") (text.replace gap "+" line)
+    | false -> ()
 
 let few : () -> () / missed, alloc, fail oom :=
   | () -> (
