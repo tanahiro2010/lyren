@@ -3,6 +3,6 @@ CONTROL=2aa62e8355036461b423a8ccac4eedac408e15e21e0f7fde90900377613d3824
 # The script in .perf-bench that builds the cases: bench.sh LYR OUT, run in the measured tree.
 BENCH=bench.sh
 # Paired rounds of wall time. Each case should run for 50 to 500 ms.
-RUNS=60
+RUNS=180
 # Comma-separated. Add macos-latest for arm64 wall time (no instruction counts there).
 RUNNERS=ubuntu-24.04
