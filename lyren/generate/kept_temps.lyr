@@ -204,12 +204,14 @@ let binder_at : bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
 // payload binds nothing, and the patterns of an arm and of a step list the two side by
 // side. Those of a function are an input each. A wrong answer either way can hide the
 // loan that the name stands for, so what no case here knows gives the answer unsure.
+// A constructor that a local hides is a binder like any other name.
 let binds_at : bytes -> u32 -> u32 -> bool -> bool :=
   | b node name unsure -> (
     let patterns := first_child b node;
     let first    := first_child b patterns;
     match true with
-      | _ when first = 0 -> false
+      | _ when first = 0                -> false
+      | _ when matches_word b node name -> false
       | _ when opposite (refers_to_name b name first) ->
         some_binds b first name unsure
       | _ when next_sibling b first = 0    -> true
@@ -219,6 +221,14 @@ let binds_at : bytes -> u32 -> u32 -> bool -> bool :=
         some_binds b (next_sibling b first) name unsure
       | _                            -> true
   )
+
+// Whether an arm compares its value with none, true or false where it has this name. A
+// local of that name does not hide the word there. A step and a function with one
+// clause bind the name.
+let matches_word : bytes -> u32 -> u32 -> bool :=
+  | b node name -> match prelude_code b name - 2 < 3 with
+    | true  -> 0 < matched_by b node
+    | false -> false
 
 let some_binds : bytes -> u32 -> u32 -> bool -> bool :=
   | b pattern name unsure -> match true with
