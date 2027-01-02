@@ -64,6 +64,7 @@ ending_unknown | cw01 | 01 n1 n1 => 0a n1 n1 | - | D6@99
 ending_outcome | cw01 | 01 n1 n1 => 06 n1 n1 n1 | - | D2@10
 switch_no_keys | switch | n2 00 n3 n1 n1 n1 n1 n2 n1 n3 n1 n1 n5 => n0 00 n1 n1 n5 | - | D5@121
 switch_flags | switch | n2 00 n3 => n2 01 n3 | - | D5@122
+switch_keys_many | switch | n2 00 n3 => n1025 00 n3 | - | D7@121
 jump_beyond | cycle | 02 n1 n1 n0 n1 00 => 02 n2 n1 n0 n1 00 | - | G4@main.0.0
 jump_entry | cycle | n0 n0 02 n1 => n0 n0 02 n0 | - | G4@main.1.0
 jump_far | cycle | 02 n1 n1 n0 n1 00 => 02 n65537 n1 n0 n1 00 | - | G4@main.0.0
