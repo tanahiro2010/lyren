@@ -103,6 +103,7 @@ let choose : bytes -> u32 :=
     | _ when within p "lyren/compiler/backends/native lyren/build/native"   -> all 0
     | _ when within p "lyren coda tono" -> (
       let _ := emit product;
+      let _ := experiment_inputs p;
       consumers p
     )
     // The report filters run on the host. Only the tooling suite lints them.
@@ -117,16 +118,71 @@ let choose : bytes -> u32 :=
       fixtures p 0
     )
     | _ when within p "tests/compiler/workspace tests/compiler/build" -> emit "9 32"
-    | _ when under p "tests/compiler"  -> fixtures p 0
-    | _ when under p "tests/dependent" -> (
+    | _ when under p "tests/compiler"    -> fixtures p 0
+    | _ when under p "tests/experiments" -> experiments p
+    | _ when under p "tests/dependent"   -> (
       let _ := emit dependent;
       emit "cli_tests library_tests"
     )
-    | _ when under p "tests/soundness" -> emit "70"
-    | _ when under p "tests/bootstrap" -> all 0
+    | _ when under p "tests/soundness"   -> emit "70"
+    | _ when under p "tests/bootstrap"   -> all 0
     | _ when under p "tests" -> emit "binaries cli_tests library_tests 1 7 9 32 53 65"
     | _ when within p "qy site" -> emit "binaries 10 13 14 16 22 23 34"
     | _                         -> 0
+
+// The short experiments read these sources directly. A changed comparison
+// declaration also changes the source byte count in the cost report.
+let experiment_inputs : bytes -> u32 :=
+  | p -> match size p with
+    | _ when under p "lyren/compiler/dependent/goals_main.lyr" ->
+      emit "experiment=8200"
+    | _ when under p "lyren/std/proof/numbers.lyr" ->
+      emit "experiment=4073 experiment=4076 experiment=4078"
+    | _ when under p "lyren/audit/tests/pair.lyr"  ->
+      emit "experiment=4076 experiment=4078"
+    | _ when under p "coda/graph" -> emit "experiment=4072"
+    | _                           -> 0
+
+// Keep names in sync with tests/experiments/run/main.lyr. Shared runner
+// changes and new sources exercise the whole short run. Native keys for
+// the window model are selected independently by uses_keys.
+let experiments : bytes -> u32 :=
+  | path -> (
+    let root := "tests/experiments/";
+    match size path < size root with
+      | true  -> emit "experiment=all"
+      | false -> short_run (slice path (size root) (size path))
+  )
+
+let short_run : bytes -> u32 :=
+  | p -> match size p with
+    | _ when under p "paired.lyr" -> emit "73 75"
+    | _ when within p "goals run/goals.lyr reports/8200.txt" -> emit "experiment=8200"
+    | _ when within p "grow.lyr reports/3988.txt"            -> emit "experiment=3988"
+    | _ when within p "releases.lyr reports/3992.txt"        -> emit "experiment=3992"
+    | _ when within p "search.lyr reports/4071.txt"          -> emit "experiment=4071"
+    | _ when within p "window window.lyr run/window.lyr run/window_cases.lyr" ->
+      emit "experiment=4072"
+    | _ when within p "run/graphs.lyr reports/4072.txt"    -> emit "experiment=4072"
+    | _ when within p "law_witnesses.lyr reports/4073.txt" -> emit "experiment=4073"
+    | _ when within p "run/witnesses.lyr reports/law_cases.txt" ->
+      emit "experiment=4073 experiment=4074"
+    | _ when within p "phases.lyr reports/4074.txt"        -> emit "experiment=4074"
+    | _ when within p "rotation.lyr turns.lyr split.lyr"   -> emit "experiment=4075"
+    | _ when within p "run/rotations.lyr reports/4075.txt" -> emit "experiment=4075"
+    | _ when under p "run/laws.lyr" ->
+      emit "experiment=4073 experiment=4076 experiment=4078"
+    | _ when within p "facts.lyr run/replays.lyr" ->
+      emit "experiment=4076 experiment=4078"
+    | _ when within p "weight_cases.lyr weights.lyr solver.lyr" ->
+      emit "experiment=4076"
+    | _ when within p "reflect.lyr terms.lyr run/costs.lyr reports/4076.txt" ->
+      emit "experiment=4076"
+    | _ when within p "reuse.lyr contracts.lyr reports/4077.txt" ->
+      emit "experiment=4077"
+    | _ when within p "rules.lyr coverage.lyr run/refinements.lyr reports/4078.txt" ->
+      emit "experiment=4078"
+    | _ -> emit "experiment=all"
 
 let consumers : bytes -> u32 :=
   | p -> match size p with

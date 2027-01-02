@@ -24,7 +24,21 @@ expect lyren/generate/generate.files 39 72 75 93 sizes
 expect lyren/std/time/time.lyr 53 binaries sizes
 expect lyren/build/workspace.lyr 9 32 cli_tests library_tests
 expect tests/compiler/placement/readings.jsonl 41 keys
-expect tests/compiler/tooling/order.lyr 7
+expect tests/compiler/tooling/layout.lyr 7
+expect lyren/compiler/dependent/goals_main.lyr experiment=8200 20
+for input in prepare.lyr log.jsonl.xz tasks/01_plus_succ/laws.lyr; do
+    [[ $("$choose" "tests/experiments/goals/$input") == experiment=8200 ]]
+done
+[[ $("$choose" tests/experiments/run/main.lyr) == experiment=all ]]
+expect tests/experiments/window/model.lyr experiment=4072 keys
+expect tests/experiments/paired.lyr 73 75
+expect tests/experiments/run/laws.lyr experiment=4073 experiment=4076 experiment=4078
+expect lyren/std/proof/numbers.lyr experiment=4076 sizes
+expect coda/graph/dis_places.lyr experiment=4072 keys
+for report in tests/experiments/reports/[0-9]*.txt; do
+    name=${report##*/}
+    [[ $("$choose" "$report") == "experiment=${name%.txt}" ]]
+done
 expect .config.lyr all sizes binaries
 expect .x/tool_sizes.lyr sizes
 expect .x/tasks.lyr launcher
@@ -33,5 +47,6 @@ expect .x/ci/cli.files cli_tests library_tests
 expect coda/README.md keys
 expect $'lyren/std/name with\na break.lyr' 53
 
-docs=$("$choose" README.md .github/CONTRIBUTING.md coda/graph/README.md)
+docs=$("$choose" README.md .github/CONTRIBUTING.md coda/graph/README.md \
+    tests/experiments/goals/README.md)
 [[ -z $docs ]]

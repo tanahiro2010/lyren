@@ -66,6 +66,13 @@ adds checks for the union of those paths. For example, a change under
 `coda/arch/x64` selects the CLI and library tests, the binaries, the size
 table, tooling, source probes and native Coda suites.
 
+The [short experiments](../../tests/experiments/run/main.lyr) run on the
+host. A change to `tests/experiments/goals/prepare.lyr` selects only 8200
+after the shared checks. Changing the shared runner selects all short
+experiments. A change to the window model selects both 4072 and the native
+suites that use it. Keep report names and their readers in the selector
+together when adding an experiment.
+
 The [Linux runner](precheck_linux.sh) uses a private copy of the current
 files. When workspace tools can change it runs a fresh Linux boot and
 checks every row of `workspace-tools.sizes.tsv`. Each row gives the bytes,

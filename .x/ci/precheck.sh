@@ -82,6 +82,11 @@ if [[ -n $suites ]]; then
     echo "precheck: native $suites"
 fi
 echo 'precheck: tracked source languages'
+experiments=$(sed -n 's/^experiment=//p' "$work/plan" | paste -sd ' ' -)
+if selected experiment=all; then experiments=all; fi
+if [[ -n $experiments ]]; then
+    echo "precheck: experiments $experiments"
+fi
 if "$dry"; then exit 0; fi
 
 # Check names and executable bits on the tree we would push, using the
@@ -102,6 +107,14 @@ if "$dry"; then exit 0; fi
     git ls-tree -rlz "$tree" | "$work/languages"
     if "$linux"; then git archive --prefix=tree/ "$tree" > "$work/tree.tar"; fi
 )
+if [[ -n $experiments ]]; then
+    run=("$lyr" exec --native tests/experiments/run/main.lyr)
+    if [[ $experiments != all ]]; then
+        read -r -a names <<< "$experiments"
+        run+=(-- "${names[@]}")
+    fi
+    "${run[@]}"
+fi
 if ! "$linux"; then exit 0; fi
 if selected keys; then
     git archive --prefix=base/ "$base" > "$work/base.tar"
