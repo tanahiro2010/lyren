@@ -1,0 +1,48 @@
+// SQL replace(): no match, short text
+let env.core.(
+  array.(vec),
+  bool.(false, true),
+  effect.(attempt, diverge, fail, state),
+  failure.(oom),
+  mem.(alloc, mut, ref),
+  num.(u32, u64),
+  result.(err, ok),
+  text.(str, string),
+)
+let env.std.(sqlite, sqlite.(value, words), sqlite.queries.(database, open, prepare, prepared, run, problem), text, vec)
+
+let main :=
+  | () -> with attempt problem
+    let db   := mut (open ())
+    let q    := mut (prepare "SELECT replace(?,?,?)")
+    let args := mut (vec.empty ())
+    let _ := push (words "${"hello world"}") args
+    let _ := push (words "${"zq"}") args
+    let _ := push (words "${"y"}") args
+    turns 150000 0 args q db
+
+let push : value -> mut {r} (vec value) -> () / alloc, fail oom, state r :=
+  | x args ->
+    match vec.push x args with
+      | ok _  -> ()
+      | err _ -> fail (oom ())
+
+let size : ref value -> u64 :=
+  | words t -> u64 (str.len (string.view t))
+  | _       -> 0
+
+let first : ref (vec value) -> u64 :=
+  | row when 0 < vec.len row ->
+    size row[0]
+  | _ -> 0
+
+let turns :
+  u32 -> u64 -> ref (vec value) -> mut prepared -> mut database ->
+    u64 / alloc, fail oom, fail problem, state, diverge :=
+  | 0 total _ _ _ -> total
+  | n total args q db ->
+    let a := run args q db
+    let more := match 0 < vec.len a.rows with
+      | false -> 0
+      | true  -> first a.rows[0]
+    turns (n - 1) (total + more) args q db
