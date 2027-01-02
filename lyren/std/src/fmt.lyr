@@ -117,7 +117,8 @@ let octal_digits : u64 -> string / alloc, fail oom :=
   | n -> (
     let high := octal_digits (n >> 12);
     let low  := n & 4095;
-    let d0   := digit ((low >> 9) & 7);
+    let top  := low >> 9;
+    let d0   := digit (top & 7);
     let d1   := digit ((low >> 6) & 7);
     let d2   := digit ((low >> 3) & 7);
     let d3   := digit (low & 7);
@@ -131,7 +132,8 @@ let hex_digits : u64 -> string / alloc, fail oom :=
   | n -> (
     let high := hex_digits (n >> 16);
     let low  := n & 65535;
-    let d0   := digit (low >> 12);
+    let top  := low >> 12;
+    let d0   := digit top;
     let d1   := digit ((low >> 8) & 15);
     let d2   := digit ((low >> 4) & 15);
     let d3   := digit (low & 15);
