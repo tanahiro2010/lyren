@@ -1,0 +1,8 @@
+# Read by bash. CONTROL is a full commit of upstream main, usually the merge base.
+CONTROL=a44c74180629ececa990fa49803c39689744ffe255e3cbe874a3ad31eb39f136
+# The script in .perf-bench that builds the cases: bench.sh LYR OUT, run in the measured tree.
+BENCH=bench.sh
+# Paired rounds of wall time. Each case should run for 10 to 500 ms.
+RUNS=40
+# Comma-separated. Add macos-latest for arm64 wall time (no instruction counts there).
+RUNNERS=ubuntu-24.04,macos-latest
