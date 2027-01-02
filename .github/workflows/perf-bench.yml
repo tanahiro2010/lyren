@@ -43,7 +43,7 @@ jobs:
       - {name: Boot candidate, run: ./x boot, timeout-minutes: 15}
       - name: Build the benchmark and measure
         run: |
-          RUNS=40
+          RUNS=60
           . .perf-bench/config
           out="$RUNNER_TEMP/perf" bench="$PWD/.perf-bench"
           for side in control candidate; do
