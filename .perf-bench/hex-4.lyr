@@ -1,0 +1,18 @@
+let env.core.(effect.(fail, log), failure.(oom), mem.(alloc), num.(u32, u64), text.(str, string))
+let env.std.(fmt, io.(println), num.(hexadecimal))
+
+let total : u32 -> u32 -> u32 / alloc, fail oom :=
+  | i sum when i < 5000000 -> (
+    let text := fmt.based hexadecimal (u64 (i & 4095) + 4096);
+    let view := string.view text;
+    total (i + 1) (sum * 31 + str.len view + code view)
+  )
+  | _ sum -> sum
+
+let code : str -> u32 :=
+  | text -> match str.get (str.len text - 1) text with
+    | env.core.option.some byte -> u32 byte
+    | _ -> 0
+
+let main :=
+  | () -> println "${total 0 0}"
