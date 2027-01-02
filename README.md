@@ -20,8 +20,8 @@
 without giving up ownership, name effects in a function's type and use a guard
 to prove that an array access is safe.
 
-> **Pre-alpha.** The full dialect, the dependent checker and the self-hosting
-> bootstrap have [different entry points](#what-works-today).
+> **Pre-alpha.** New projects use Lyren by default. See
+> [what works today](#what-works-today) for proof checking and bootstrap limits.
 
 ## Get started
 
@@ -40,7 +40,7 @@ lyr=$(cat .work/boot-path)
 "$lyr" run --interpret lyren/compiler/examples/next/frames.lyr
 ```
 
-In the full dialect, `run` builds a native program and stops if compilation fails.
+`run` builds a native program and stops if compilation fails.
 Use `--interpret` to run the same source through the [evaluator](lyren/interpret/).
 Both runs give the output below. Keep this shell open for the other examples.
 
@@ -99,9 +99,41 @@ Weaken the guard by one and the compiler points to the second read.
 [Rejected version](lyren/compiler/examples/next/reject/frames.lyr) ·
 [Full diagnostic](lyren/compiler/examples/next/transcript.txt)
 
-[Syntax](#clauses) · [Effects](#effects-in-the-type) ·
+[Pipelines](#pipelines-and-overloads) · [Syntax](#clauses) ·
+[Effects](#effects-in-the-type) ·
 [Memory](#memory-without-a-collector) · [Types and proofs](#dependent-types-and-proofs) ·
 [SIMD and GPU](#native-simd-and-gpu-compute) · [Self-hosting](#self-hosting)
+
+## Pipelines and overloads
+
+Read `items |> filter even |> map square |> sum` from left to right. Each
+stage takes the previous result as its last argument. For the numbers from
+2 through 6, the filter keeps 2, 4 and 6. Their squares add up to 56.
+
+The [same program](tests/full/iter/squares.lyr) also squares a single byte.
+The item type tells `map` which clause of `square` to call.
+
+```lyren full
+let env.core.num.(u8, u32)
+
+let square :=
+  | (n : u32) : u32 -> n * n
+  | (n : u8)  : u32 -> u32 n * u32 n
+```
+
+The second clause widens the byte before multiplication, so 255 gives
+65,025. Run both pipelines [after boot](#get-started).
+
+```sh
+"$lyr" exec --interpret tests/full/iter/squares.lyr
+"$lyr" exec --native tests/full/iter/squares.lyr
+```
+
+Both print `value (56, 65025, 0, ok 4294967295, err too_large)`. The last
+three results test an empty source, the largest sum that fits in a `u32`
+and the first addition that overflows.
+[Summing a pull source](lyren/std/src/iter.md#summing-a-pull-source)
+explains how the caller handles that failure.
 
 ## Clauses
 
@@ -132,8 +164,8 @@ let work : string -> u32 -> u32 / log, alloc, fail oom :=
 ```
 
 [This program](lyren/compiler/examples/next/tasks.lyr) returns **25**.
-The `|` that introduced the two cases of `length` also introduces function
-bodies, variants of a type and the cases of an effect handler. The type
+Every function clause starts with `|`, even when there is only one.
+The same bar introduces variants of a type and cases of an effect handler. The type
 of `work` says exactly which effect the caller must account for.
 
 ## Effects in the type
@@ -336,8 +368,8 @@ At the [repository root](#get-started), use `"$lyr"` in place of `lyr`.
 | `lyr task NAME` | Run a [configured task](lyren/build/README.md#tasks) and its prerequisites |
 | `lyr check FILE.lyr` | Check a file without running it |
 | `lyr run FILE.lyr -- ARG` | Run a file and pass one argument to the program |
-| `lyr run --interpret FILE.lyr` | Evaluate a full-dialect file |
-| `lyr build FILE.lyr` | Compile a full-dialect file to a native program |
+| `lyr run --interpret FILE.lyr` | Evaluate a Lyren program |
+| `lyr build FILE.lyr` | Compile a Lyren program to a native executable |
 | `lyr test FILE.lyr` | Run a test suite |
 | `lyr fmt --write FILE` | Format a file in place |
 | `lyr fix --write FILE` | Add missing [imports](lyren/build/next.md#missing-imports) to a file |
@@ -346,15 +378,15 @@ At the [repository root](#get-started), use `"$lyr"` in place of `lyr`.
 | `lyr reparse OLD NEW` | Show which declarations an [edit leaves alone](lyren/syntax/reread.md) |
 | `lyr new NAME` | Start a [project](lyren/build/README.md#native-binaries-in-new-projects) |
 | `lyr editor setup` | Connect [your editor](lyren/editors/README.md) |
-| `lyr dap` | Let an editor [debug a full-dialect program](lyren/cli/dap.md) |
+| `lyr dap` | Let an editor [debug a Lyren program](lyren/cli/dap.md) |
 
 ## What works today
 
 | Part | How to select it | What it does |
 | --- | --- | --- |
-| [Full dialect](lyren/build/next.md) | Default, or `dialect := full` inside an S0 project | Check, evaluate or compile programs like the packet parser. |
+| [Lyren](lyren/build/next.md) | Default, or `dialect := full` inside an S0 project | Check, evaluate or compile programs like the packet parser. |
 | [Dependent checker](lyren/compiler/dependent/README.md) | `lyr check --dependent FILE` | Check types and proofs, including cubical paths. |
-| [S0](lyren/.x/spec/s0/README.md) | `dialect := s0` | Bootstrap the compiler and write workspace tools. |
+| [Bootstrap](lyren/.x/spec/s0/README.md) | `dialect := s0` | Rebuild the compiler and the tools that still require S0. |
 
 You can [override the package dialect](lyren/build/next.md#dialects) with
 `--dialect full` or `--dialect s0`. A file can pass `check` and still be
@@ -362,7 +394,7 @@ You can [override the package dialect](lyren/build/next.md#dialects) with
 
 The [template queue](lyren/compiler/macros/queue/slots.lyr),
 [reactive graph](lyren/std/reactive/signal.lyr), [cache policy](lyren/std/web/policy/cache.lyr)
-and [animation curves](site/core/motion.lyr) use the full dialect.
+and [animation curves](site/core/motion.lyr) are examples of Lyren in this repository.
 
 [Coverage](.x/coverage.md) counts the rules that have tests, and
 [Start here](.github/START_HERE.md) lists what is missing, and

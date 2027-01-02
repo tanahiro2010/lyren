@@ -151,11 +151,18 @@ let env.std.(iter.pull.(filter, map), iter.sum_ops.(sum))
 let total := items |> filter even |> map square |> sum
 ```
 
-The item type selects the input of an overloaded `square`. Its result must
-be `u32`. The [checked sum](../../.x/spec/46-library-laws.md#pull-operations)
+In [squares.lyr](../../../tests/full/iter/squares.lyr), the range emits
+`u32` items. A second source emits a single `u8`. Both use `map square`.
+The item type selects the clause, and the byte clause widens its input
+before squaring it. Both clauses return the `u32` that `sum` expects.
+
+The [checked sum](../../.x/spec/46-library-laws.md#pull-operations)
 returns zero for an empty source. Admit `fail overflow` alongside the pull
 effects and `diverge`, or handle overflow with `with attempt`. The first
 addition that exceeds 4294967295 stops the traversal without another pull.
+The [unchecked example](../../../tests/full/iter/unchecked_sum.lyr) declares
+only `diverge`. Checking it gives N30 at the signature of `total`, even
+though the particular call in `main` sums only the numbers 1 through 10.
 
 ## Consuming a pull source
 
