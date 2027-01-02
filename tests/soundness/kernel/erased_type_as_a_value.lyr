@@ -1,0 +1,7 @@
+// attack: an erased type is returned at run time
+// source: own
+// expect: rejected E49
+let env.core.universe.(type)
+
+let wrong : ∀ (a @ 0 : type 0) -> type 0 :=
+  | a -> a

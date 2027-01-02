@@ -494,7 +494,7 @@ let verify_tree : bytes -> bytes -> bytes -> bytes -> u32 :=
 
 let verify_erased : bytes -> u32 -> u32 :=
   | dir i -> match i with
-    | 15 -> 0
+    | 16 -> 0
     | _  -> (
       let _ := emit_fixture dir (erased_fixture i) "input_s0.out";
       verify_erased dir (i + 1)
@@ -530,7 +530,8 @@ let erased_fixture : u32 -> bytes :=
   | 11 -> "layers.lyr"
   | 12 -> "nested_paths.lyr"
   | 13 -> "list_path.lyr"
-  | _  -> "functor.lyr"
+  | 14 -> "functor.lyr"
+  | _  -> "erased_argument.lyr"
 
 // The shared fan is first reached one call deep, which puts the arguments
 // of k 12 calls below the top. Its local starts a fresh expression, so one

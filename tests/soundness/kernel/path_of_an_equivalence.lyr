@@ -1,0 +1,11 @@
+// attack: twin of path_of_no_equivalence, with all parts of an equivalence
+// source: own
+// expect: accepted
+let env.core.(path.(path, ua), universe.(type))
+
+let right :
+  ∀ {a : type 0} (f : a -> a) (g : a -> a) (s : ∀ (y : a) -> y = f (g y))
+      (c : ∀ (y x : a) (q : y = f x) -> g y = x)
+      (d : ∀ (y x : a) (q : y = f x) -> path {| i -> y = f (c y x q i)} (s y) q) ->
+    a = a :=
+  | f g s c d -> ua f g s c d

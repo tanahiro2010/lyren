@@ -1,0 +1,11 @@
+// attack: a map with no proof that it has a section gives no path between types
+// source: own
+// expect: rejected E37
+let env.core.(path.(ua), universe.(type))
+
+let wrong :
+  ∀ {a : type 0} (f : a -> a) (g : a -> a) (s : ∀ (y : a) -> y = y)
+      (c : ∀ (y x : a) (q : y = f x) -> g y = x)
+      (d : ∀ (y x : a) (q : y = f x) -> path {| i -> y = f (c y x q i)} (s y) q) ->
+    a = a :=
+  | f g s c d -> ua f g s c d

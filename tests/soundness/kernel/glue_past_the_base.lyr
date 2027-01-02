@@ -1,0 +1,20 @@
+// attack: a path of the base that starts elsewhere than the map of the element
+// source: own
+// expect: rejected E37
+let env.core.(path.(path, ua), universe.(type))
+
+let over :
+  ∀ {a b : type 0} (f : a -> b) (g : b -> a) (s : ∀ (y : b) -> y = f (g y))
+      (c : ∀ (y : b) (x : a) (q : y = f x) -> g y = x)
+      (d : ∀ (y : b) (x : a) (q : y = f x) -> path {| i -> y = f (c y x q i)} (s y) q)
+      (x : a) {y : b} ->
+    f x = y -> path {| i -> ua f g s c d i} x y :=
+  | f g s c d x q -> glue q
+
+let wrong :
+  ∀ {a b : type 0} (f : a -> b) (g : b -> a) (s : ∀ (y : b) -> y = f (g y))
+      (c : ∀ (y : b) (x : a) (q : y = f x) -> g y = x)
+      (d : ∀ (y : b) (x : a) (q : y = f x) -> path {| i -> y = f (c y x q i)} (s y) q)
+      (x z : a) {y : b} ->
+    f z = y -> path {| i -> ua f g s c d i} x y :=
+  | f g s c d x z q -> glue q

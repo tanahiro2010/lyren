@@ -1,0 +1,7 @@
+// attack: a dimension joined with its reverse is not 1, though it is 1 at both ends
+// source: own
+// expect: rejected E38
+let wrong :
+  ∀ {a : type 0} {x y : a} (p : x = y) ->
+    path {| i -> x = y} (| j -> p j) (| j -> p j) :=
+  | p -> | i j -> p (j ∧ (i ∨ ¬ i))
