@@ -1,6 +1,6 @@
 # Lists and iterators
 
-Choose a list operation by what must survive the traversal. The full dialect can lend each item, move it into a new list or feed it directly to a calculation. The iterator module lets you change that calculation while the source controls traversal.
+Choose a list operation by what must survive the traversal. Lyren can lend each item, move it into a new list or feed it directly to a calculation. The iterator module lets you change that calculation while the source controls traversal.
 
 ## list, nil, cons and build {#construct}
 
@@ -74,6 +74,12 @@ let main :=
 Replace the middle input 8 on paper with 3. Predict both the log count and the result. Then try a list containing only 8.
 
 All three items now pass. The digits are 2, 6 and 4, giving three log entries and 264. With only 8 there are no entries and the seed 0 survives. Compare the original two entries and 24 in both runs of the [iterator transcript](https://github.com/lyren-lang/lyren/blob/main/tests/full/iter/transcript.txt). Stopping at 8 would have produced just 2.
+
+## How map chooses an overload {#overload}
+
+A pull iterator lets the consumer ask for one more item. In [squares.lyr](https://github.com/lyren-lang/lyren/blob/main/tests/full/iter/squares.lyr), read `from advance (u32 2) |> filter even |> map square |> sum` from left to right. The source stops before 7. The filter passes 2, 4 and 6, so the sum is 4 + 16 + 36 = 56.
+
+What happens when the source emits a single byte with value 255? The same `map square` selects the `u8` clause of `square`. That clause widens the byte to `u32` before multiplying, so the sum is 65,025. Both pipelines use the same [checked sum](https://github.com/lyren-lang/lyren/blob/main/lyren/std/iter/sum_ops.lyr). If an addition overflows, it stops before asking for another item.
 
 ## Exercise — reduce_with, min_by and max_by {#reduce}
 

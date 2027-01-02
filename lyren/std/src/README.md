@@ -5,6 +5,10 @@ The [driver](../../build/next.md) and the Playground look here first. A separate
 package supplies a module only if it is absent here. S0 callers use their
 [package dependencies](../README.md#packages) until they [migrate](../surface.md#when-a-module-is-done).
 
+Check the execution requirements of each module separately. For example,
+[GPU dispatch](gpu.md#native-session) needs a host, and large
+[sample runs](sample.md#not-yet) can reach the evaluator's limit.
+
 | File | Module |
 | --- | --- |
 | [function.lyr](function.lyr) | `env.std.function` |
@@ -204,6 +208,23 @@ let via : {
 - `f` is inferred from the data or `map` (e.g., `result.map` infers `f a = result a string` even though `a` is not the last parameter). Clause values work too (`both (| x -> (x, 1))`), and allocating `map`s propagate their effects `e`.
 - The law helpers take a `make` callback so owned test values are constructed twice rather than copied. [container_laws.lyr](../../../tests/full/container_laws.lyr) checks option, result, nested option, and list (testing finds counterexamples without proving laws). Passing a monomorphic function as `map` fails type checking (shown in [transcript.txt](../../../tests/full/transcript.txt)).
 
+### Checking the container laws
+
+From the repository root [after boot](../../../.x/setup.md), pass the law
+helpers and the program together.
+
+```sh
+lyr=$(cat .work/boot-path)
+"$lyr" exec --interpret tests/full/laws.lyr tests/full/container_laws.lyr
+"$lyr" exec --native tests/full/laws.lyr tests/full/container_laws.lyr
+```
+
+Both runs print the [same nine lines](../../../tests/full/transcript.txt#L578-L601)
+from `option keeps` through `first moves`, then `value ()`. The
+[negative case](../../../tests/full/container_narrow.lyr) passes a map that
+must keep the item type. Running `"$lyr" check tests/full/container_narrow.lyr`
+reports N30 at `adjust` because the law requires a map that can change it.
+
 ## Numbers
 
 Each of the eight integer types (`u8`–`u64`, `i8`–`i64`) has its own module (`env.std.num.u64`, etc.) sharing the same operation names. Answers are exact or return `overflow` (`too_large` or `too_small` from [num.lyr](num.lyr)); none wrap, fail, or allocate. See [Chapter 43](../../.x/spec/43-operations.md#integers) for signatures and laws.
@@ -293,4 +314,3 @@ value "Ada"
 - **Untyped callback arguments:** Operator sections (`(_ - _)`), projections (`.age`), and unannotated closures (`(| x -> x + 1)`) are unsupported where the parameter type is not yet known; annotate inputs or name the function (`let minus : u32 -> u32 -> u32 := (_ - _)`).
 - **Container records and effect-polymorphic maps:** The checker does not yet support records with `type -> type` parameters or higher-rank fields ([design](../functional_focus.md)), nor effect quantification inside callback parameters (passed `map`s take pure callbacks; call `option.map` directly for effects).
 - **Accumulating errors:** `and_then` short-circuits; collecting all errors awaits [semigroup](../functional.md#structures) records.
-- **Native support:** Every module here, including `env.std.container`, compiles and runs both natively and in the evaluator.
