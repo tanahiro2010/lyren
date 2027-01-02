@@ -251,7 +251,7 @@ let call_result_loan_fields := (
   execute := (
     status := pass,
     value := "(true, true, true, true, true, false, false, false)",
-    native := pending,
+    native := pass,
   ),
 )
 
@@ -313,7 +313,7 @@ let closure_and_branch_loan_fields := (
   execute := (
     status := pass,
     value := "((true, true), true, true, true, false)",
-    native := pending,
+    native := pass,
   ),
 )
 
@@ -374,6 +374,257 @@ let owned_call_result_loan_field := (
   execute := (
     status := pass,
     trace := ("drop 1", "mid", "drop 2", "same"),
-    native := pending,
+    native := pass,
   ),
+)
+
+// A loan field of a record that another loan field lends names the first owner, in both
+// orders of a difference. A plain field behind the outer loan is that of the lent
+// record.
+let loan_field_behind_loan_field := (
+  id := "MEM.ADDR.264",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let view := (
+      n : u32,
+      r : ref big,
+    )
+
+    let outer := (
+      v : ref view,
+      c : view,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let of : ref big -> view :=
+      | o -> view (n := 1, r := o)
+
+    let both : ref view -> ref big -> outer :=
+      | v o -> outer (v := v, c := of o)
+
+    let main :=
+      | () -> (
+        let o := big (k := 3, w := 4);
+        let p := big (k := 5, w := 6);
+        let v := of o;
+        (
+          addr (both v p).v.r.w - addr o.w,
+          addr p.w - addr (both v p).c.r.w,
+          addr (both v p).v.n - addr v.n,
+          addr (both v p).c.n - addr v.n < 1,
+          addr (both v p).c.r.w - addr o.w < 1,
+        )
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0, 0, false, false)", native := pass),
+)
+
+// A temporary record with a resource that a closure, an arm or a block gives ends
+// before the next statement, and only the chosen arm makes one.
+let owned_branch_loan_fields := (
+  id := "MEM.ADDR.265",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let ticket := new u32
+
+    let drop : ticket -> () / log, alloc :=
+      | (ticket n) -> match with attempt (log "drop ${n}") with
+        | _ -> ()
+
+    let owned_view := (
+      t : ticket,
+      r : ref big,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let make : u32 -> ref big -> owned_view :=
+      | id o -> owned_view (t := ticket id, r := o)
+
+    let pick :
+      bool -> ref big -> ref big -> (bool, bool) / address_observation, log, alloc :=
+      | c x y -> (
+        let f :=
+          | () -> make 1 x;
+        let a := addr (f ()).r.w - addr x.w < 1;
+        log "one";
+        let b := addr (
+          match c with
+            | true  -> make 2 x
+            | false -> make 3 y
+        ).r.w - addr y.w < 1;
+        log "two";
+        (a, b)
+      )
+
+    let main : () -> () / address_observation, log, alloc :=
+      | () -> (
+        let x := big (k := 7, w := 8);
+        let y := big (k := 1, w := 2);
+        let c := addr (
+          let t := make 4 x;
+          log "in";
+          t
+        ).r.w - addr x.w < 1;
+        match (pick true x y, pick false x y, c) with
+          | ((true, false), (true, true), true) -> log "same"
+          | _                                   -> log "wrong"
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (
+    status := pass,
+    trace := (
+      "in", "drop 4", "drop 1", "one", "drop 2", "two", "drop 1", "one", "drop 3",
+      "two", "same",
+    ),
+    native := pass,
+  ),
+)
+
+// A `mut` field of a call result names the place that a write changes. The address is
+// the same before and after it, and the field reads what was written.
+let mut_field_of_written_place := (
+  id := "MEM.ADDR.266",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let mview := (
+      n : u32,
+      m : mut big,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let mof : mut big -> mview :=
+      | o -> mview (n := 2, m := o)
+
+    let poke : mut big -> () / state :=
+      | m -> (
+        m.w := m.w + 10;
+      )
+
+    let main :=
+      | () -> (
+        let m      := mut (big (k := 3, w := 4));
+        let before := addr (mof m).m.w - addr m.w;
+        let _      := poke m;
+        let after  := addr m.w - addr (mof m).m.w;
+        (before, after, (mof m).m.w, m.w, addr (mof m).n - addr m.w < 1)
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0, 14, 14, false)", native := pass),
+)
+
+// Two records three levels deep with a resource each. Their plain fields are apart from
+// each other and from the owner, and a record that stays in a local ends last.
+let deep_owned_loan_fields := (
+  id := "MEM.ADDR.267",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let ticket := new u32
+
+    let drop : ticket -> () / log, alloc :=
+      | (ticket n) -> match with attempt (log "drop ${n}") with
+        | _ -> ()
+
+    let view := (
+      n : u32,
+      r : ref big,
+    )
+
+    let inner := (
+      t : ticket,
+      v : view,
+    )
+
+    let deep := (
+      a : u32,
+      i : inner,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let of : ref big -> view :=
+      | o -> view (n := 1, r := o)
+
+    let make : u32 -> ref big -> deep :=
+      | id o -> deep (a := id, i := inner (t := ticket id, v := of o))
+
+    let main : () -> () / address_observation, log, alloc :=
+      | () -> (
+        let o := big (k := 3, w := 4);
+        let d := make 1 o;
+        let a := addr (make 2 o).i.v.r.w - addr d.i.v.r.w < 1;
+        log "mid";
+        let b := addr (make 3 o).i.v.n - addr (make 4 o).i.v.n < 1;
+        let c := addr (make 5 o).a - addr o.k < 1;
+        match (a, b, c) with
+          | (true, false, false) -> log "apart"
+          | _                    -> log "wrong"
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (
+    status := pass,
+    trace := ("drop 2", "mid", "drop 3", "drop 4", "drop 5", "apart", "drop 1"),
+    native := pass,
+  ),
+)
+
+// A function that a place or a tuple holds gives records with loans, and plain values
+// that are apart from each other.
+let held_makers_of_loan_fields := (
+  id := "MEM.ADDR.268",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let view := (
+      n : u32,
+      r : ref big,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let of : ref big -> view :=
+      | o -> view (n := 1, r := o)
+
+    let main :=
+      | () -> (
+        let o := big (k := 7, w := 8);
+        let g := mut (| (r : ref big) -> of r);
+        g :=
+          | r -> view (n := 2, r := r);
+        let (one, two) := ((| (x : u32) -> x + 1), (| (x : u32) -> x + 2));
+        (addr (g o).r.w - addr o.w < 1, (g o).n, addr (one 1) - addr (two 0) < 1)
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(true, 2, false)", native := pass),
 )

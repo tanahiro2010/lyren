@@ -36,7 +36,7 @@ let arm_hides_copy := (
       )
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "0", native := pending),
+  execute := (status := pass, value := "0", native := pass),
 )
 
 // The other way round, the t of the arm is a copy, and the one in front of it a loan.
@@ -112,7 +112,7 @@ let parts_hide_copy := (
       )
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "0", native := pending),
+  execute := (status := pass, value := "0", native := pass),
 )
 
 // So does a part of a part.
@@ -150,7 +150,7 @@ let deep_parts_hide_copy := (
       )
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "0", native := pending),
+  execute := (status := pass, value := "0", native := pass),
 )
 
 // Here the pattern takes a copy, which has a place of its own.
@@ -227,7 +227,7 @@ let options_hide_copy := (
       )
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "0", native := pending),
+  execute := (status := pass, value := "0", native := pass),
 )
 
 // A field that an arm reads belongs to what the arm binds.
@@ -387,7 +387,8 @@ let copy_named_again := (
   execute := (status := pass, value := "false", native := pending),
 )
 
-// The end of an inner block finds the t of the block around it, and a t of its own first.
+// The end of an inner block finds the t of the block around it, and a t of its own
+// first.
 let inner_blocks := (
   id := "MEM.ADDR.252",
   source := raw """
