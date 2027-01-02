@@ -17,7 +17,7 @@ let env.std.(
   sqlite.predicate.(cell, compare),
   sqlite.store.(reading, absent, duplicate_value, overflow, problem, unsupported),
   sqlite.values.(cast_text, float, is_null, leading, text_of, truth, whole),
-  text.ascii,
+  text, text.ascii,
 )
 
 let {package} function := (
@@ -154,7 +154,7 @@ let strict : ref function -> ref (vec value) -> value / reading :=
     let s := text_at 0 xs
     let a := text_at 1 xs
     let b := text_at 2 xs
-    words (replace 0 0 "" (string.view s) (string.view a) (string.view b))
+    words (text.replace (string.view a) (string.view b) (string.view s))
   | place_of xs ->
     let s := text_at 0 xs
     let t := text_at 1 xs
@@ -326,17 +326,6 @@ let starts : u32 -> u32 -> u32 -> str -> str -> bool / diverge :=
   | _ _ 0 _ _ -> true
   | i j n s t when byte i s = byte j t -> starts (i + 1) (j + 1) (n - 1) s t
   | _ _ _ _ _ -> false
-
-// The bytes from done to i are still to be copied.
-let replace : u32 -> u32 -> string -> str -> str -> str -> string / reading :=
-  | done i out s a b when 0 < str.len a ∧ i < str.len s -> (
-    match holds i s a with
-      | true  ->
-        let next := i + str.len a
-        replace next next "${out}${part done i s}${b}" s a b
-      | false -> replace done (i + 1) out s a b
-  )
-  | done _ out s _ _ -> "${out}${part done (str.len s) s}"
 
 let holds : u32 -> str -> str -> bool / diverge :=
   | i s t when i ≤ str.len s ∧ str.len t ≤ str.len s - i -> starts i 0 (str.len t) s t

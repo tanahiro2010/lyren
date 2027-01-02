@@ -133,6 +133,7 @@ let main :=
         SELECT 'abc' LIKE 'A%','a%b' LIKE 'a!%b' ESCAPE '!','É' LIKE 'é' => [1,1,0]
         SELECT 'abc' GLOB 'A*','abc' GLOB '[^b]?c','a]c' GLOB 'a[]]c' => [0,1,1]
         SELECT replace('ab','',NULL),replace('ab','b',NULL),replace(NULL,'',1) => [ab,NULL,NULL]
+        SELECT replace('aaaaa','aa','b'),replace('été','é','e'),replace('a','ab','x') => [bba,ete,a]
         SELECT substr('abc',-4294967297,4294967296),substr('abc',-4294967297) => [ab,abc]
         SELECT nosuch(1) => unsupported SQL
         SELECT 1 + => syntax at 10
