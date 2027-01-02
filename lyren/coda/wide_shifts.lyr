@@ -143,6 +143,30 @@ let lower_huge_count : bytes -> bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
       )
   )
 
+// A count of more than 1024 bits lies in memory, so its words are read first.
+let lower_tall_count : bytes -> bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
+  | b e f node ty at -> (
+    let x := lower_wide b e f node 1 at;
+    match ir_goes_on e f with
+      | false -> 0
+      | true  -> (
+        let place := ir_vlist_at f x;
+        let low   := tall_word e f place 0 at;
+        let rest  := tall_words_above e f place (tall_word e f place 1 at) 2
+          (index_of e ty) at;
+        count_of_words e f low rest at
+      )
+  )
+
+let tall_words_above :
+  bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 :=
+  | e f place all i n at -> match i < n with
+    | false -> all
+    | true  -> (
+      let more := emit_binary e f op_or all (tall_word e f place i at) at;
+      tall_words_above e f place more (i + 1) n at
+    )
+
 let words_above : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 :=
   | e f x all i n at -> match i < n with
     | false -> all

@@ -193,6 +193,7 @@ let lower_dynamic_shift_count :
       | _ when exact_type e cnt_ty   -> (lower_exact_index b e f right at, true)
       | _ when coda_is_long e cnt_ty -> (lower_long_count  b e f right at, true)
       | _ when coda_is_huge e cnt_ty -> (lower_huge_count b e f right cnt_ty at, true)
+      | _ when is_tall e cnt_ty      -> (lower_tall_count b e f right cnt_ty at, true)
       | _ -> (lower_scalar b e f right at, coda_is_wide e cnt_ty);
     match ir_goes_on e f with
       | false -> 0
