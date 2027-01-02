@@ -11,7 +11,10 @@ let env.core.(
   result.(err, ok),
   text.(bytes, str, string),
 )
-let env.std.(encoding.hex, encoding.percent, list, list.(cons, list, nil), text)
+let env.std.(
+  encoding.hex, encoding.percent, list, list.(cons, list, nil), text,
+  text.builder,
+)
 
 let {pub} parse : str -> list (string, string) / alloc, fail oom :=
   | source -> parse_with decoded source
@@ -48,15 +51,27 @@ let matching :
   | name made (cons (_, later)) -> matching name made later
 
 let {pub} encode : ref (list (string, string)) -> string / alloc, fail oom :=
-  | pairs -> list.look added "" pairs
+  | pairs -> (
+    let room := arena 4294967295;
+    let out  := mut (builder.empty_in room);
+    add_pairs pairs out;
+    builder.text out
+  )
 
-let added : string -> ref (string, string) -> string / alloc, fail oom :=
-  | made (name, value) -> (
+let add_pairs :
+  ref (list (string, string)) -> mut {r} builder.builder ->
+    () / alloc, fail oom, state r :=
+  | nil _ -> ()
+  | (cons ((name, value), later)) out -> (
     let key := escaped (string.view name);
     let it  := escaped (string.view value);
-    match str.len (string.view made) with
-      | 0 -> "${key}=${it}"
-      | _ -> "${made}&${key}=${it}"
+    match builder.len out with
+      | 0 -> ()
+      | _ -> builder.add "&" out;
+    builder.add (string.view key) out;
+    builder.add "=" out;
+    builder.add (string.view it) out;
+    add_pairs later out
   )
 
 // Only these three spellings differ from those of a URI component.
