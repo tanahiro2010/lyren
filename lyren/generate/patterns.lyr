@@ -243,7 +243,7 @@ let check_plain : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
       | _ when 0 < sibling_of b payload -> lacking g lacking_expression at
       | _ when number -> match true with
         | _ when 0 < payload        -> lacking g lacking_expression at
-        | _ when float_type ty      -> lacking g lacking_expression at
+        | _ when float_type ty      -> expect g b head ty
         | _ when opposite word      -> mismatched g b head ty type_word
         | _ when fit = literal_fits -> 0
         | _ when fit = literal_wide -> outside_type g b head ty

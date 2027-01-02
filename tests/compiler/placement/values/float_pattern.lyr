@@ -1,4 +1,4 @@
-// No stage reads a numeral as a pattern of a floating number.
+// A numeral as a pattern of a floating number, whose word the match compares.
 let env.core.num.(f32, u32)
 
 let one : f32 -> u32 :=

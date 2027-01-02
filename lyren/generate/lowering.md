@@ -83,7 +83,9 @@ other status is success.
   (nearest, ties to even) via [interpret/literals.lyr](../interpret/literals.lyr) (`f32
   0.1` = `1036831949`; 2,000 digits fit, 4,000 hit limit 4). `f32_order`/`f64_order`
   return `0` (`<`), `1` (`=`), `2` (`>`), `3` (`NaN`); `f64_at_most` preserves NaN
-  semantics; `bits.*` is a no-op except on numerals. Software ops in B0 (lifted to
+  semantics; `bits.*` is a no-op except on numerals. A numeral as a pattern compares the
+  words of the bits in a [decision](decisions.lyr), where only the
+  [sign of a zero](floats.lyr) needs care, see `word_form`. Software ops in B0 (lifted to
   [single instructions in Coda](../../coda/lift/README.md#floating-numbers)) use
   offset-4096 exponents and sticky rounding (8-bit `f32` / 11-bit `f64` division steps):
   order ~1,060 / 3,040 B0 insns, add/sub ~5,900 / 11,500, mul ~6,700 / 17,600 (vs `u64`

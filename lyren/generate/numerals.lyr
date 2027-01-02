@@ -11,11 +11,11 @@ let env.s0.mem.(bytes)
 // unreachable arm. A guard covers nothing, so a match without that last arm
 // misses a value and is rejected for coverage: the 256 numerals that would
 // cover a u8 are more than the generator's fuel lets it compare. A
-// constructor matches no number, a type error. A floating number takes no
-// numeral as a pattern here, as in the checker, and a text takes none either, so its
-// arms are names with guards. Whether the arms need the numbers that number_arms
-// gives them. The place of a number takes the numerals of the number, see
-// number_place, and number_arms compares what it holds with them.
+// constructor matches no number, a type error. A text takes no numeral, so its arms are
+// names with guards. Whether the arms need the numbers that number_arms gives them. The
+// place of a number takes the numerals of the number, see number_place, and number_arms
+// compares what it holds with them. A floating number takes those of its format, see
+// word_form, and the checker has compared what they round to.
 let check_numerals : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b ty first -> (
     let _ := check_arms g b (compared_type ty) first first;
@@ -23,6 +23,7 @@ let check_numerals : bytes -> bytes -> u32 -> u32 -> bool :=
       | _ when wide_type ty       -> true
       | _ when some_guard b first -> true
       | _ when number_place ty    -> some_numeral b first
+      | _ when float_type ty      -> some_numeral b first
       | _                         -> false
   )
 
@@ -64,7 +65,7 @@ let check_arm : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
     let next    := sibling_of b clause;
     let at      := node_start b pattern;
     let numeral := numeral_node b pattern;
-    let _       := match wide_type ty with
+    let _       := match number_type ty with
       | true  -> expect g b pattern ty
       | false -> 0;
     let fit := match numeral with
@@ -83,7 +84,7 @@ let check_arm : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
         | 0 -> last_arm g b next
         | _ -> later_arm g next at
       | _ when opposite numeral              -> lacking g lacking_expression at
-      | _ when float_type ty                 -> lacking g lacking_expression at
+      | _ when float_type ty                 -> later_arm g next at
       | _ when is_storage ty                 -> lacking g lacking_expression at
       | _ when named_only ty                 -> refuse g violated_type at
       | _ when fit = literal_wide            -> outside_type g b pattern ty

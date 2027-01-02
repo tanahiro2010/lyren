@@ -1,0 +1,302 @@
+// TYP.MATCH - chapter 53, Floating numerals. The test is that of ieee.equal at the
+// format of the subject, wherever in a pattern the numeral stands.
+
+// A zero takes both signs. The least numbers of either sign differ only in that bit
+// and share no arm, and a numeral past the format is an infinity.
+let signs_of_double := (
+  id := "TYP.MATCH.520",
+  source := raw """
+    let pick : f64 -> u32 :=
+      | 0.0          -> 1
+      | 0x1p-1074    -> 2
+      | (-0x1p-1074) -> 3
+      | (-1.5)       -> 4
+      | 1e400        -> 5
+      | (-1e400)     -> 6
+      | 0x1.fffffffffffffp+1023 -> 7
+      | (-4294967297)           -> 8
+      | _                       -> 9
+
+    let main :=
+      | () -> (
+        (pick 0, pick (-0.0), pick 0x1p-1074, pick (-0x1p-1074)),
+        (pick (-1.5), pick 1.5, pick (1.0 / 0.0), pick (-1.0 / 0.0)),
+        (pick 0x1.fffffffffffffp+1023, pick (-4294967297), pick (0.0 / 0.0)),
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (
+    status := pass, value := "((1, 1, 2, 3), (4, 9, 5, 6), (7, 8, 9))", native := pass
+  ),
+)
+
+let signs_of_single := (
+  id := "TYP.MATCH.521",
+  source := raw """
+    let pick : f32 -> u32 :=
+      | (-0.0)      -> 1
+      | (-0x1p-149) -> 2
+      | 0x1p-149    -> 3
+      | 1e40        -> 4
+      | (-1e40)     -> 5
+      | (-1)        -> 6
+      | 0x1p-134    -> 7
+      | _           -> 8
+
+    let main :=
+      | () -> (
+        (pick 0, pick (-0.0), pick (-0x1p-149), pick 0x1p-149),
+        (pick (1.0 / 0.0), pick (-1.0 / 0.0), pick (-1), pick 1),
+        (pick 0x1p-134, pick (-0x1p-134), pick (0.0 / 0.0)),
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (
+    status := pass, value := "((1, 1, 2, 3), (4, 5, 6, 8), (7, 8, 8))", native := pass
+  ),
+)
+
+// The sign of a half lies in bit 15 of its word. Either end rounds to an infinity.
+let signs_of_half := (
+  id := "TYP.MATCH.522",
+  source := raw """
+    let pick : float 16 -> u32 :=
+      | 0          -> 1
+      | (-0x1p-24) -> 2
+      | 0x1p-24    -> 3
+      | (-65520)   -> 4
+      | (-65519)   -> 5
+      | 65504      -> 6
+      | (-1.5)     -> 7
+      | _          -> 8
+
+    let main :=
+      | () -> (
+        (pick (-0.0), pick (-0x1p-25), pick (-0x1p-24), pick 0x1p-24),
+        (pick (-1e9), pick (-65504), pick 65504, pick (-1.5), pick 1.5, pick 1e9),
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (
+    status := pass, value := "((1, 1, 2, 3), (4, 5, 6, 7, 8, 8))", native := pass
+  ),
+)
+
+// Four words hold a quad. Neighbors differ in any one of them, and both zeros match.
+let signs_of_quad := (
+  id := "TYP.MATCH.523",
+  source := raw """
+    let pick : float 128 -> u32 :=
+      | 0    -> 1
+      | (-1) -> 2
+      | 0x1.0000000000000000000000000001p+0    -> 3
+      | (-0x1.0000000000000000000000000001p+0) -> 4
+      | 0x1.000000000000000000010000000p+0     -> 5
+      | 0x1.00000000001p+0 -> 6
+      | (-1e5000)          -> 7
+      | 0x1p-16382         -> 8
+      | _                  -> 9
+
+    let main :=
+      | () -> (
+        let zero : float 128 := -0.0;
+        (
+          (pick 0, pick zero, pick (-1), pick 1, pick (zero / zero)),
+          pick 0x1.0000000000000000000000000001p+0,
+          pick (-0x1.0000000000000000000000000001p+0),
+          pick 0x1.000000000000000000010000000p+0,
+          (pick 0x1.00000000001p+0, pick (-1e5000), pick 1e5000),
+          (pick 0x1p-16382, pick (-0x1p-16382)),
+        )
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (
+    status := pass,
+    value := "((1, 1, 2, 9, 9), 3, 4, 5, (6, 7, 9), (8, 9))",
+    native := pass,
+  ),
+)
+
+// A fast type keeps the test of its strict one, so a NaN still takes the last arm.
+let fast_double := (
+  id := "TYP.MATCH.524",
+  source := raw """
+    let pick : fast f64 -> u32 :=
+      | 0      -> 1
+      | (-2.5) -> 2
+      | 1e400  -> 3
+      | _      -> 4
+
+    let main :=
+      | () -> (
+        let zero : fast f64 := -0.0;
+        (pick zero, pick (-2.5), pick 1e400, pick (zero / zero), pick 0x1p-1074)
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(1, 2, 3, 4, 4)", native := pass),
+)
+
+let inside_tuple := (
+  id := "TYP.MATCH.525",
+  source := raw """
+    let pick : (f64, f32, float 16) -> u32 :=
+      | (0.0, 0.0, 0.0)        -> 1
+      | (0.0, (-1.5), _)       -> 2
+      | (0x1p-1074, 0.0, 1)    -> 3
+      | ((-0x1p-1074), 0.0, 1) -> 4
+      | (_, 0.1, 65520)        -> 5
+      | _                      -> 6
+
+    let main :=
+      | () -> (
+        (pick (-0.0, -0.0, -0.0), pick (0, -1.5, 3), pick (0x1p-1074, -0.0, 1)),
+        (
+          pick (-0x1p-1074, -0.0, 1),
+          pick (0.0 / 0.0, 0.1, 1e9),
+          pick (0, 0.0 / 0.0, 0),
+        ),
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "((1, 2, 3), (4, 5, 6))", native := pass),
+)
+
+let inside_record := (
+  id := "TYP.MATCH.526",
+  source := raw """
+    let point := (
+      x  : f64,
+      y  : f32,
+      on : bool,
+    )
+
+    let pick : point -> u32 :=
+      | (x := 0, y := 0.5, on := true)     -> 1
+      | (x := (-1.5), y := _, on := false) -> 2
+      | (x := 1e400, y := (-0.0), on := _) -> 3
+      | _                                  -> 4
+
+    let main :=
+      | () -> (
+        pick (x := -0.0,      y := 0.5,       on := true),
+        pick (x := -1.5,      y := 0.0 / 0.0, on := false),
+        pick (x := 1.0 / 0.0, y := 0,         on := false),
+        pick (x := 0.0 / 0.0, y := 0.5,       on := true),
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(1, 2, 3, 4)", native := pass),
+)
+
+// The words of a payload have another meaning under each constructor.
+let inside_sum := (
+  id := "TYP.MATCH.527",
+  source := raw """
+    let shape := (
+      | dot
+      | circle f64
+      | oval   (f32, float 16)
+      | far    (float 128)
+    )
+
+    let pick : shape -> u32 :=
+      | dot                 -> 1
+      | circle 0            -> 2
+      | circle r when r < 0 -> 3
+      | oval ((-0.5), 65520) -> 4
+      | far 0                -> 5
+      | far (-1)             -> 6
+      | _                    -> 7
+
+    let main :=
+      | () -> (
+        (pick dot, pick (circle (-0.0)), pick (circle (-2)), pick (circle (0.0 / 0.0))),
+        (pick (oval (-0.5, 1e9)), pick (oval (0.5, 1e9))),
+        (pick (far (-0.0)), pick (far (-1)), pick (far 1)),
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (
+    status := pass, value := "((1, 2, 3, 7), (4, 7), (5, 6, 7))", native := pass
+  ),
+)
+
+let inside_option := (
+  id := "TYP.MATCH.528",
+  source := raw """
+    let pick : option (option f64) -> u32 :=
+      | some (some 0)            -> 1
+      | some (some (-0x1p-1074)) -> 2
+      | some (some x) when x < 1 -> 3
+      | some none                -> 4
+      | none -> 5
+      | _    -> 6
+
+    let main :=
+      | () -> (
+        (pick (some (some (-0.0))), pick (some (some (-0x1p-1074)))),
+        (pick (some (some 0x1p-1074)), pick (some none), pick none),
+        pick (some (some (0.0 / 0.0))),
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "((1, 2), (3, 4, 5), 6)", native := pass),
+)
+
+// A guard that fails leaves the value, and the sign of its zero, to later arms.
+let guards_between := (
+  id := "TYP.MATCH.529",
+  source := raw """
+    let pick : f64 -> bool -> u32 :=
+      | x go -> match x with
+        | 0.0 when go -> 1
+        | 0.0 when bits.equal x (-0.0) -> 2
+        | (-0.0)       -> 3
+        | 0.1 when go  -> 4
+        | y when y < 0 -> 5
+        | 0.1          -> 6
+        | _            -> 7
+
+    let main :=
+      | () -> (
+        (pick (-0.0) true, pick (-0.0) false, pick 0 false),
+        (pick 0.1 true, pick 0.1 false, pick (-3) false, pick (0.0 / 0.0) true),
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "((1, 2, 3), (4, 6, 5, 7))", native := pass),
+)
+
+let clauses_and_loans := (
+  id := "TYP.MATCH.530",
+  source := raw """
+    let both : f64 -> f32 -> u32 :=
+      | 0 0        -> 1
+      | 0 _        -> 2
+      | _ (-0.0)   -> 3
+      | 1e400 1e40 -> 4
+      | _ _        -> 5
+
+    let lent : ref (option f64) -> u32 :=
+      | some 0 -> 1
+      | some _ -> 2
+      | none   -> 3
+
+    let main :=
+      | () -> (
+        let held : option f64 := some (-0.0);
+        (
+          both (-0.0) (-0.0),
+          both 0     1,
+          both 1     0,
+          both 1e999 1e99,
+          both 1     1,
+          lent (ref held),
+        )
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(1, 2, 3, 4, 5, 1)", native := pass),
+)

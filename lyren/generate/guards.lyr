@@ -147,7 +147,7 @@ let number_arm : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
 
 let try_arm : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
   | g b ty operand clause -> match arm_guard b clause with
-    | 0 when number_type (compared_type ty) -> (
+    | 0 when integer_type (compared_type ty) -> (
       let (head, _) := pattern_parts b (child_of b clause);
       emit_numeral_test g b ty operand head
     )
@@ -208,15 +208,18 @@ let lower_guard : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
 let open_shape : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
   | g b ty operand clause at -> (
     let (head, _) := pattern_parts b (child_of b clause);
+    let whole := match float_type ty with
+      | true  -> false
+      | false -> numeral_node b head;
     match true with
-      | _ when numeral_node b head -> (
+      | _ when whole -> (
         let _ := emit_text g "match ";
         let _ := emit_numeral_test g b ty operand head;
         let _ := emit_text g " with";
         let _ := emit_on_line g 2 "| false -> (0, 0, 0)";
         emit_on_line g 2 "| true -> ("
       )
-      | _ when number_type ty -> emit_byte g 40
+      | _ when integer_type ty -> emit_byte g 40
       | _ when needs_shape g b ty operand clause at -> (
         let _ := emit_text g "match (";
         let _ := emit_shape g b clause;

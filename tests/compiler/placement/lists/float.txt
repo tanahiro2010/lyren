@@ -12,7 +12,7 @@ float_least passed
 float_mixed rejected type at n
 float_order passed
 float_passed passed
-float_pattern unsupported expression at 1
+float_pattern passed
 float_quotient passed
 float_relation passed
 float_rounded passed

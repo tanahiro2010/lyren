@@ -428,7 +428,7 @@ let floating_pattern := (
       | () -> (kind (-0.0), kind 0.1, kind (f64 0 / 0))
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "(0, 1, 2)", native := pending),
+  execute := (status := pass, value := "(0, 1, 2)", native := pass),
 )
 
 let zero_twice := (
@@ -481,7 +481,7 @@ let precision_keeps_both := (
       | () -> (pick (16777216, true), pick (16777217, true), pick (16777217, false))
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "(1, 2, 3)", native := pending),
+  execute := (status := pass, value := "(1, 2, 3)", native := pass),
 )
 
 // The first row leaves both zeros available. The second sees the
@@ -499,7 +499,7 @@ let original_sign := (
       | () -> (pick (-0.0), pick 0.0)
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "(true, false)", native := pending),
+  execute := (status := pass, value := "(true, false)", native := pass),
 )
 
 // Half the least subnormal ties with zero. At the far end 65520
@@ -517,7 +517,7 @@ let half_ends := (
       | () -> (pick (-0.0), pick 0x1p-24, pick 1e9, pick 65504)
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "(1, 2, 3, 4)", native := pending),
+  execute := (status := pass, value := "(1, 2, 3, 4)", native := pass),
 )
 
 let fast_pattern := (
@@ -534,7 +534,7 @@ let fast_pattern := (
       )
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "(1, 2, 2)", native := pending),
+  execute := (status := pass, value := "(1, 2, 2)", native := pass),
 )
 
 let floating_gap := (
@@ -569,7 +569,7 @@ let round_only_once := (
       | () -> (pick 0x1.000002p+0, pick 1)
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "(1, 2)", native := pending),
+  execute := (status := pass, value := "(1, 2)", native := pass),
 )
 
 // Binary128 distinguishes adjacent numbers that binary64 would merge.
@@ -585,7 +585,7 @@ let quad_neighbor := (
       | () -> (pick 1, pick 0x1.0000000000000000000000000001p+0)
     """,
   check := (status := pass, checker := next, verdict := accept),
-  execute := (status := pass, value := "(1, 2)", native := pending),
+  execute := (status := pass, value := "(1, 2)", native := pass),
 )
 
 // A halfway numeral ties to even at the next power of two.

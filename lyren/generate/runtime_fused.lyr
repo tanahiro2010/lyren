@@ -537,3 +537,10 @@ let f128_digits :
         | false -> (fused_difference rest divisor, fused_sum twice (1, 0, 0, 0));
       f128_digits (fused_sum next next) divisor found (count - 1)
     )
+
+// The highest word of a number whose other words are zeros, as a match on a numeral
+// reads it. Both zeros are 0, see word_form in floats.lyr.
+let unsigned_zero : u32 -> u32 -> u32 :=
+  | sign top -> match top = sign with
+    | true  -> 0
+    | false -> top

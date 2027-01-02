@@ -366,6 +366,7 @@ types/matches/decisions.lyr
 types/matches/extractors.lyr
 types/matches/families.lyr
 types/matches/fields.lyr
+types/matches/floating.lyr
 types/matches/integers.lyr
 types/matches/literals.lyr
 types/matches/options.lyr
