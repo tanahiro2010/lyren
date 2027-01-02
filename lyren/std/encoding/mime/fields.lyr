@@ -3,9 +3,9 @@
 let env.core.(
   array.(slice),
   bool.(bool, false, true),
-  effect.(attempt, fail),
+  effect.(attempt, fail, state),
   failure.(oom),
-  mem.(alloc, ref),
+  mem.(alloc, arena, mut, ref),
   num.(u32),
   option.(none, option, some),
   result.(err, ok, result),
@@ -15,7 +15,8 @@ let env.std.(
   encoding.mime.syntax.(past_blanks, past_token),
   list,
   list.(cons, list, nil),
-  text.ascii,
+  text.ascii, text.builder,
+  text.builder.(builder),
   text.rules.byte_runs.(past_break),
 )
 
@@ -217,19 +218,33 @@ let matching :
 // Report the zero-based index of the first field that cannot fit on
 // one line. A value can never insert another field through the writer.
 let {pub} encode : ref (list (string, string)) -> result string u32 / alloc, fail oom :=
-  | pairs -> write 0 "" pairs
+  | pairs -> (
+    let room := arena 4294967295;
+    let page := mut (builder.empty_in room);
+    write 0 pairs page
+  )
 
 let write :
-  u32 -> string -> ref (list (string, string)) -> result string u32 / alloc, fail oom :=
-  | _ made nil -> ok "${made}\r\n"
-  | index made (cons ((key, value), rest)) -> (
+  u32 -> ref (list (string, string)) -> mut {r} builder ->
+    result string u32 / alloc, fail oom, state r :=
+  | _ nil page -> (
+    builder.add "\r\n" page;
+    ok (builder.text page)
+  )
+  | index (cons ((key, value), rest)) page -> (
     let name := str.bytes (string.view key);
     let data := str.bytes (string.view value);
     match slice.len name with
       | 0 -> err index
       | n when past_token 0 name < n              -> err index
       | _ when past_value 0 data < slice.len data -> err index
-      | _ -> write (index + 1) "${made}${key}: ${value}\r\n" rest
+      | _ -> (
+        builder.add (string.view key) page;
+        builder.add ": " page;
+        builder.add (string.view value) page;
+        builder.add "\r\n" page;
+        write (index + 1) rest page
+      )
   )
 
 let {pub} explain : flaw -> str :=

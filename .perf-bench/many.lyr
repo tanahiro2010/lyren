@@ -1,0 +1,37 @@
+let env.core.(
+  bool.(false, true),
+  effect.(fail),
+  failure.(oom),
+  mem.(alloc),
+  num.(u32),
+  result.(err, ok),
+  text.(str, string),
+)
+let env.std.(
+  encoding.mime.fields,
+  io.(println),
+  list,
+  list.(cons, list, nil),
+  text,
+)
+
+let build : u32 -> str -> list (string, string) -> list (string, string) /
+    alloc, fail oom :=
+  | 0 _ made    -> made
+  | n word made -> build (n - 1) word (cons (("X-Field", "${word}"), made))
+
+let run : u32 -> list (string, string) -> u32 -> u32 / alloc, fail oom :=
+  | 0 _ sum     -> sum
+  | n pairs sum -> (
+    let got := match fields.encode pairs with
+      | ok made -> str.len (string.view made)
+      | err at  -> at + 1;
+    run (n - 1) pairs (sum * 31 + got)
+  )
+
+let main :=
+  | () -> (
+  let word  := text.repeat 16 "v";
+  let pairs := build 200 (string.view word) nil;
+  println "${run 3000 pairs 0}"
+)

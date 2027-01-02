@@ -1,0 +1,67 @@
+# Fork only: compare a perf-bench/* branch with a pinned control commit on one runner.
+name: perf-bench
+on:
+  push: {branches: ['perf-bench/**']}
+permissions: {contents: read}
+concurrency:
+  group: perf-bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs: {runners: '${{ steps.read.outputs.runners }}'}
+    steps:
+      - {uses: actions/checkout@v7, with: {persist-credentials: false}}
+      - id: read
+        shell: bash
+        run: |
+          RUNNERS=ubuntu-24.04
+          . .perf-bench/config
+          echo "runners=$(jq -cn --arg r "$RUNNERS" '$r | split(",")')" >> "$GITHUB_OUTPUT"
+  bench:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: {runner: '${{ fromJSON(needs.plan.outputs.runners) }}'}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults: {run: {shell: bash}}
+    steps:
+      - {uses: actions/checkout@v7, with: {persist-credentials: false}}
+      - name: Install valgrind
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q -o Acquire::Languages=none
+          sudo apt-get install -qy --no-install-recommends valgrind
+      - name: Fetch the control commit
+        run: |
+          . .perf-bench/config
+          git fetch --no-tags --depth=1 https://github.com/lyren-lang/lyren "$CONTROL"
+          git worktree add --detach "$RUNNER_TEMP/control" "$CONTROL"
+      - {name: Boot control, run: ./x boot, working-directory: '${{ runner.temp }}/control', timeout-minutes: 15}
+      - {name: Boot candidate, run: ./x boot, timeout-minutes: 15}
+      - name: Build the benchmark and measure
+        run: |
+          RUNS=60
+          . .perf-bench/config
+          out="$RUNNER_TEMP/perf" bench="$PWD/.perf-bench"
+          for side in control candidate; do
+            tree=$PWD
+            [ "$side" = candidate ] || tree="$RUNNER_TEMP/control"
+            mkdir -p "$out/$side/cases" "$out/$side/stdin"
+            lyr=$(cat "$tree/.work/boot-path")
+            case $lyr in /*) ;; *) lyr="$tree/$lyr" ;; esac
+            (cd "$tree" && BENCH_DIR="$bench" bash "$bench/$BENCH" "$lyr" "$out/$side")
+          done
+          python3 "$bench/harness.py" "$out" "$RUNS" --control "$CONTROL" --candidate "$GITHUB_SHA" --runner "${{ matrix.runner }}"
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-bench-${{ matrix.runner }}
+          path: |
+            ${{ runner.temp }}/perf/*.md
+            ${{ runner.temp }}/perf/results.json
+            ${{ runner.temp }}/perf/cachegrind/
+          if-no-files-found: warn
