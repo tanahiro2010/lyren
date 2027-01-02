@@ -112,8 +112,14 @@ let nibble : u32 -> u32 -> u32 -> str :=
 
 // The octal digits of a number, four at a time from the lowest group up.
 let octal_digits : u64 -> string / alloc, fail oom :=
-  | 0               -> "0"
-  | n when n < 4096 -> span (top_group 3 n) (top_shift 3 n) 3 7 n ""
+  | 0              -> "0"
+  | n when n < 8   -> "${digit n}"
+  | n when n < 64  -> "${digit (n >> 3)}${digit (n & 7)}"
+  | n when n < 512 -> "${digit (n >> 6)}${digit ((n >> 3) & 7)}${digit (n & 7)}"
+  | n when n < 4096 -> (
+    let top := "${digit (n >> 9)}${digit ((n >> 6) & 7)}";
+    "${top}${digit ((n >> 3) & 7)}${digit (n & 7)}"
+  )
   | n -> (
     let high := octal_digits (n >> 12);
     let low  := n & 4095;
@@ -126,8 +132,14 @@ let octal_digits : u64 -> string / alloc, fail oom :=
 
 // The hexadecimal digits of a number, four at a time from the lowest group up.
 let hex_digits : u64 -> string / alloc, fail oom :=
-  | 0                -> "0"
-  | n when n < 65536 -> span (top_group 4 n) (top_shift 4 n) 4 15 n ""
+  | 0               -> "0"
+  | n when n < 16   -> "${digit n}"
+  | n when n < 256  -> "${digit (n >> 4)}${digit (n & 15)}"
+  | n when n < 4096 -> "${digit (n >> 8)}${digit ((n >> 4) & 15)}${digit (n & 15)}"
+  | n when n < 65536 -> (
+    let top := "${digit (n >> 12)}${digit ((n >> 8) & 15)}";
+    "${top}${digit ((n >> 4) & 15)}${digit (n & 15)}"
+  )
   | n -> (
     let high := hex_digits (n >> 16);
     let low  := n & 65535;
@@ -137,24 +149,6 @@ let hex_digits : u64 -> string / alloc, fail oom :=
     let d3   := digit (low & 15);
     "${high}${d0}${d1}${d2}${d3}"
   )
-
-let top_group : u32 -> u64 -> u32 :=
-  | bits n when 0 < bits -> div (width n - 1) bits + 1
-  | _ _ -> 1
-
-let top_shift : u32 -> u64 -> u32 :=
-  | bits n when 0 < bits -> div (width n - 1) bits * bits
-  | _ _ -> 0
-
-// The digits from shift down, one group of bits bits at a time.
-let span : u32 -> u32 -> u32 -> u64 -> u64 -> string -> string / alloc, fail oom :=
-  | 0 _ _ _ _ made -> made
-  | 1 shift bits mask n made when shift < 64 -> "${made}${digit ((n >> shift) & mask)}"
-  | left shift bits mask n made when shift < 64 -> (
-    let d := (n >> shift) & mask;
-    span (left - 1) (shift - bits) bits mask n "${made}${digit d}"
-  )
-  | _ _ _ _ _ made -> made
 
 let digit : u64 -> str :=
   | 0  -> "0"
