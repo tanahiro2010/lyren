@@ -2,7 +2,7 @@
 // the output buffer and every line break position count UTF-8 bytes.
 let env.core.(
   array.(slice, vec),
-  bool.(bool, false, true),
+  bool.(bool, decide_bool, false, true),
   effect.(fail, state),
   failure.(oom),
   mem.(alloc, arena, mut, ref),
@@ -117,10 +117,22 @@ let measured : string -> cell :=
 let unfold :
   list (list string) -> list (list cell) -> list (list cell) / alloc, fail oom :=
   | nil done -> list.reverse done
-  | (cons (row, later)) done -> (
-    let lines   := list.look height 1 row;
-    let columns := list.map start row;
-    unfold later (spread lines columns done)
+  | (cons (row, later)) done -> match list.look whole_lines true row with
+    | true  -> unfold later (cons (list.map measured row, done))
+    | false -> (
+      let lines   := list.look height 1 row;
+      let columns := list.map start row;
+      unfold later (spread lines columns done)
+    )
+
+// Whether a row is one line, so that each body is its own cell.
+let whole_lines : bool -> ref string -> bool :=
+  | false _ -> false
+  | true body -> (
+    let bytes := str.bytes (string.view body);
+    match line_bounds bytes 0 with
+      | some (stop, _) -> decide_bool (stop = slice.len bytes)
+      | none           -> true
   )
 
 let height : u32 -> ref string -> u32 :=
