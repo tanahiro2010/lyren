@@ -72,6 +72,7 @@ let check_cut_batch : u32 -> u32 -> u32 :=
     let _ := last_declaration input parser split pkg;
     let _ := object_count input (append tools (literal "coda_link"));
     let _ := objects_disagree   input (append tools (literal "coda_link"));
+    let _ := objects_are_poked  input (append tools (literal "coda_link"));
     let _ := objects_are_framed input (append tools (literal "coda_link"));
     let _ := deep_cut input parser split pkg;
     let _ := check_private_chains input parser split;

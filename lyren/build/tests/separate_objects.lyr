@@ -26,6 +26,35 @@ let objects_are_framed : u32 -> u32 -> u32 :=
     module_refusal input linker long "coda_link: truncated section\n"
   )
 
+// One byte of a valid object changed at a time. Each row is a byte place and a value
+// that the reader of the linker must name, and none of them may reach the link.
+let objects_are_poked : u32 -> u32 -> u32 :=
+  | input linker -> (
+    let _ := poked_object input linker 18 "\x00" "coda_link: invalid varint\n";
+    let _ := poked_object input linker 18 "\x01" "coda_link: truncated section\n";
+    let _ := poked_object input linker 16 "\x04"
+      "coda_link: too many module constants\n";
+    let _ := poked_object input linker 16 "\x02" "coda_link: too many module strings\n";
+    let _ := poked_object input linker 78 "\x04"
+      "coda_link: unsupported signature outcomes\n";
+    let _ := poked_object input linker 78 "\x05" "coda_link: unsupported type entry\n";
+    let _ := poked_object input linker 83 "\x05"
+      "coda_link: unsupported import origin\n";
+    let _ := poked_object input linker 86 "\x04"
+      "coda_link: too many module functions\n";
+    let _ := poked_object input linker 86 "\x05" "coda_link: bad needs flag\n";
+    poked_object input linker 87 "\x04" "coda_link: unsupported feature count\n"
+  )
+
+let poked_object : u32 -> u32 -> u32 -> bytes -> bytes -> u32 :=
+  | input linker at byte expected -> (
+    let whole  := literal "agrees_0_t8_k0_b46272_h65536_e32000" |> object_named;
+    let before := slice whole 0 at;
+    let after  := slice whole (at + 1) (length whole);
+    let mended := cat before (literal byte) after;
+    module_refusal input linker (framed mended) expected
+  )
+
 // One module of a header that starts with these eight bytes.
 let module_alone : u32 -> u32 :=
   | magic -> cat magic (cut_word 2) (cut_word 0) |> framed
