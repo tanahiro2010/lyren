@@ -1,0 +1,8 @@
+// An erased input and an erased argument leave nothing behind.
+let env.core.(num.(nat, u32), universe.(type))
+
+let keep : ∀ (a @ 0 : type 0) (n @ 0 : nat) -> a -> a :=
+  | a n x -> x
+
+let main : u32 -> u32 :=
+  | x -> keep u32 3 x

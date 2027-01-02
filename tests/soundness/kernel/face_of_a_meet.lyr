@@ -1,0 +1,12 @@
+// attack: a meet of dimensions is at the start where one of them is, not only both
+// source: own
+// expect: accepted
+let meet :
+  ∀ {a : type 0} {x y : a} (p : x = y) ->
+    path {| i -> x = p i} (| j -> x) (| j -> p j) :=
+  | p -> | i j -> p (i ∧ j)
+
+let join :
+  ∀ {a : type 0} {x y : a} (p : x = y) ->
+    path {| i -> p i = y} (| j -> p j) (| j -> y) :=
+  | p -> | i j -> p (i ∨ j)

@@ -1,0 +1,23 @@
+// attack: twin of dimension_excluded_middle, with the laws that dimensions do have
+// source: own
+// expect: accepted
+let involution :
+  ∀ {a : type 0} {x y : a} (p : x = y) ->
+    path {| i -> x = y} (| j -> p j) (| j -> p (¬ ¬ j)) :=
+  | p -> | i j -> p j
+
+// not (i and not j) is (not i) or j.
+let de_morgan :
+  ∀ {a : type 0} {x y : a} (p : x = y) ->
+    path {| j -> y = y} (| k -> p (¬ (k ∧ ¬ k))) (| k -> p (¬ k ∨ k)) :=
+  | p -> | i j -> p (¬ (j ∧ ¬ j))
+
+// A substitution in a substitution is one substitution.
+let reversed :
+  ∀ {a : type 0} {x y : a} -> x = y -> y = x :=
+  | p -> | k -> p (¬ k)
+
+let twice :
+  ∀ {a : type 0} {x y : a} (p : x = y) ->
+    path {| i -> p 0 = p 1} (| j -> reversed p (¬ j)) (| j -> p j) :=
+  | p -> | i j -> p j

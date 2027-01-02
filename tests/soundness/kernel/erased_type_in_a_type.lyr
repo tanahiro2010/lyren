@@ -1,0 +1,7 @@
+// attack: twin of erased_type_as_a_value, where the erased input names types only
+// source: own
+// expect: accepted
+let env.core.universe.(type)
+
+let right : ∀ (a @ 0 : type 0) -> a -> a :=
+  | a x -> x

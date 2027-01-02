@@ -1,0 +1,10 @@
+// attack: a composition of paths starts at its base and not at the end of its tube
+// source: own
+// expect: rejected E38
+let env.core.(proof.(elim), universe.(type))
+
+let join : ∀ {a : type 0} {x y : a} -> x = y -> ∀ {z : a} -> y = z -> x = z :=
+  | p q -> elim (| (w : a) (r : y = w) -> x = w) p q
+
+let wrong : ∀ (a : type 0) (x y z : a) -> x = y -> y = z -> y = z :=
+  | a x y z p q -> join p q

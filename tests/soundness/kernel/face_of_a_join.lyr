@@ -1,0 +1,7 @@
+// attack: twin of face_of_a_meet, with a join where the meet belongs
+// source: own
+// expect: rejected E38
+let meet :
+  ∀ {a : type 0} {x y : a} (p : x = y) ->
+    path {| i -> x = p i} (| j -> x) (| j -> p j) :=
+  | p -> | i j -> p (i ∨ j)

@@ -1,0 +1,10 @@
+// attack: twin of composed_paths_keep_the_base, with the ends of the composition
+// source: own
+// expect: accepted
+let env.core.(proof.(elim), universe.(type))
+
+let join : ∀ {a : type 0} {x y : a} -> x = y -> ∀ {z : a} -> y = z -> x = z :=
+  | p q -> elim (| (w : a) (r : y = w) -> x = w) p q
+
+let right : ∀ (a : type 0) (x y z : a) -> x = y -> y = z -> x = z :=
+  | a x y z p q -> join p q
