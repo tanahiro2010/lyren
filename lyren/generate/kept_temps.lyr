@@ -193,20 +193,67 @@ let last_binder : bytes -> u32 -> u32 -> u32 -> u32 :=
       last_binder b (next_sibling b node) name after
     )
 
-// The node if it is of this kind and its patterns bind the name.
+// The node if it is of this kind and its patterns bind the name, or if they may do so.
 let binder_at : bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
   | b node kind name found -> match true with
-    | _ when not_kind b node kind -> found
-    | _ when spells_among b (first_child b (first_child b node)) name -> node
-    | _                                                               -> found
+    | _ when not_kind b node kind      -> found
+    | _ when binds_at b node name true -> node
+    | _                                -> found
 
-// Whether a name stands anywhere in these patterns. That of a field or a constructor
-// counts too, which at worst refuses a program.
+// Whether the patterns of a step or a clause bind a name. A constructor in front of its
+// payload binds nothing, and the patterns of an arm and of a step list the two side by
+// side. Those of a function are an input each. A wrong answer either way can hide the
+// loan that the name stands for, so what no case here knows gives the answer unsure.
+let binds_at : bytes -> u32 -> u32 -> bool -> bool :=
+  | b node name unsure -> (
+    let patterns := first_child b node;
+    let first    := first_child b patterns;
+    match true with
+      | _ when first = 0 -> false
+      | _ when opposite (refers_to_name b name first) ->
+        some_binds b first name unsure
+      | _ when next_sibling b first = 0    -> true
+      | _ when is_kind b node tree_binding ->
+        some_binds b (next_sibling b first) name unsure
+      | _ when 0 < matched_by b node ->
+        some_binds b (next_sibling b first) name unsure
+      | _                            -> true
+  )
+
+let some_binds : bytes -> u32 -> u32 -> bool -> bool :=
+  | b pattern name unsure -> match true with
+    | _ when pattern = 0 -> false
+    | _ when pattern_binds b pattern name unsure -> true
+    | _ -> some_binds b (next_sibling b pattern) name unsure
+
+// The same for one pattern. The label of a field, the type behind a name, a literal and
+// the path to a constructor bind nothing.
+let pattern_binds : bytes -> u32 -> u32 -> bool -> bool :=
+  | b pattern name unsure -> (
+    let inner := unwrapped b pattern;
+    let first := child_of b inner;
+    match node_kind b inner with
+      | _ when inner = 0 -> false
+      | 1                -> same_spelling b inner name
+      | 2                -> false
+      | 7                -> some_binds b (next_sibling b first) name unsure
+      | 9                -> some_binds b first name unsure
+      | 11               -> pattern_binds b first name unsure
+      | 21               -> pattern_binds b first name unsure
+      | 25               -> pattern_binds b (next_sibling b first) name unsure
+      | 26               -> false
+      | 27               -> false
+      | 37               -> false
+      | _ when unsure    -> spells_among b first name
+      | _                -> false
+  )
+
+// Whether a name stands anywhere in these patterns, whatever it is there.
 let spells_among : bytes -> u32 -> u32 -> bool :=
   | b node name -> match true with
     | _ when node = 0 -> false
-    | _ when refers_to_name b name node               -> true
-    | _ when spells_among b (first_child b node) name -> true
+    | _ when refers_to_name b name node                 -> true
+    | _ when spells_among b (written_child b node) name -> true
     | _ -> spells_among b (next_sibling b node) name
 
 // Whether an argument names a place, or has it as a part of a tuple or in some, at the

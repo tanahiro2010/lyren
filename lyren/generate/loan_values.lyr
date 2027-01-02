@@ -76,14 +76,16 @@ let name_reads_loan : bytes -> bytes -> u32 -> u32 -> bool :=
       | 0 -> 0
       | _ -> first_child b (first_child b binder);
     match true with
-      | _ when binder = 0 -> false
+      | _ when binder = 0 -> name_holds_loan g b name steps
       | _ when steps = 0  -> true
       | _ when opposite (binds_alone b patterns name) ->
         name_holds_loan g b name steps
-      | _ when is_kind b binder tree_binding ->
+      | _ when not_kind b binder tree_binding -> match matched_by b binder with
+        | 0 -> false
+        | _ -> name_holds_loan g b name steps
+      | _ when 0 < next_sibling b patterns    -> name_holds_loan g b name steps
+      | _ ->
         reads_loan g b (last_sibling b (first_child b binder)) (steps - 1)
-      | _ when 0 < matched_by b binder -> name_holds_loan g b name steps
-      | _                              -> false
   )
 
 // Whether one of these patterns is the name itself, perhaps with a type.
@@ -93,9 +95,9 @@ let binds_alone : bytes -> u32 -> u32 -> bool :=
     | _ when refers_to_name b name (input_bound b pattern) -> true
     | _ -> binds_alone b (next_sibling b pattern) name
 
-// A record has words of its own, and ref e lends a place. What a function gives counts
-// where it is written, see may_copy_loan and clause_reads_loan, unless a letter stands
-// for the type of an argument.
+// A record has words of its own. What a declared function gives counts where it is
+// written, see may_copy_loan and clause_reads_loan, unless a letter stands for the type
+// of an argument. A closure can hand on an input that this call copied.
 let call_reads_loan : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b call steps -> (
     let head   := unwrapped b (first_child b call);
@@ -112,13 +114,15 @@ let call_reads_loan : bytes -> bytes -> u32 -> u32 -> bool :=
           | true  -> some_holds_loan g b rest steps
           | false -> false
         | _                              -> some_holds_loan g b rest steps
-      | _ when is_kind b head tree_clauses    -> false
+      | _ when is_kind b head tree_clauses    -> clauses_hold_loan g b head steps
       | _ when prelude_code b head = word_ref -> false
       | _ when 0 < prelude_code b name        -> some_reads_loan g b rest steps
       | _ when binder = 0 -> some_holds_loan g b rest steps
-      | _ when not_kind b binder tree_binding -> false
-      | _ when 0 < local_clauses b binder     -> false
-      | _                                     -> some_holds_loan g b rest steps
+      | _ when steps = 0  -> true
+      | _ when not_kind b binder tree_binding -> some_holds_loan g b rest steps
+      | _ -> match local_clauses b binder with
+        | 0       -> some_holds_loan g b rest steps
+        | clauses -> clauses_hold_loan g b clauses (steps - 1)
   )
 
 // Whether the result of a declared function may have the type of an argument, as the
@@ -187,7 +191,8 @@ let assigns_loan : bytes -> bytes -> u32 -> u32 -> u32 -> bool :=
     | _ when holds_loan g b (next_sibling b (first_child b node)) (steps - 1) -> true
     | _ -> assigns_loan g b label (node + 20) steps
 
-// Whether the value of an expression may have a loan anywhere in it.
+// Whether the value of an expression may have a loan anywhere in it. What a function
+// gives may come out of the call that takes the function, so its body counts.
 let holds_loan : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b node steps -> (
     let inner := unwrapped b node;
@@ -200,7 +205,7 @@ let holds_loan : bytes -> bytes -> u32 -> u32 -> bool :=
       | 7 -> call_holds_loan g b inner steps
       | 10 when 0 < node_detail b inner -> some_holds_loan g b first steps
       | 10 -> holds_loan g b (last_sibling b first) steps
-      | 12 -> false
+      | 12 -> clauses_hold_loan g b inner steps
       | 17 -> arms_hold_loan g b (child_of b (sibling_of b first)) steps
       | 25 -> holds_loan g b (next_sibling b first) steps
       | 26 when opposite (holds_loan g b first steps)       -> false
@@ -225,8 +230,8 @@ let arms_hold_loan : bytes -> bytes -> u32 -> u32 -> bool :=
     | _ when holds_loan g b (arm_body b arm) steps -> true
     | _ -> arms_hold_loan g b (sibling_of b arm) steps
 
-// What binds the name has a type or comes from a value. A function has no loan to give
-// away before a call.
+// What binds the name has a type or comes from a value. A function counts as what it
+// gives.
 let name_holds_loan : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b name steps -> (
     let binder := binder_of b name;
@@ -234,17 +239,28 @@ let name_holds_loan : bytes -> bytes -> u32 -> u32 -> bool :=
       | 0 -> 0
       | _ -> taken_field g b name binder;
     match true with
-      | _ when binder = 0 -> match find_declared g b name with
-        | 0   -> prelude_code b name = 0
-        | row -> match declared_kind g (row - 1) = kind_value with
-          | true  -> has_loans g row
-          | false -> false
-      | _ when 0 < taken  -> may_lend g b taken
-      | _ when steps = 0  -> true
+      | _ when binder = 0 -> declared_holds_loan g b name
+      | _ when opposite (binds_at b binder name false) -> true
+      | _ when 0 < taken -> may_lend g b taken
+      | _ when steps = 0 -> true
       | _ when is_kind b binder tree_binding -> step_holds_loan g b binder (steps - 1)
       | _ -> match matched_by b binder with
         | 0       -> input_holds_loan g b name (first_child b (first_child b binder))
         | subject -> holds_loan g b subject (steps - 1)
+  )
+
+// The same for a name that no step and no input binds.
+let declared_holds_loan : bytes -> bytes -> u32 -> bool :=
+  | g b name -> (
+    let row  := find_declared g b name;
+    let kind := match row with
+      | 0 -> 0
+      | _ -> declared_kind g (row - 1);
+    match true with
+      | _ when row = 0              -> prelude_code b name = 0
+      | _ when kind = kind_value    -> has_loans g row
+      | _ when kind = kind_function -> declared_gives_loan g b row
+      | _                           -> false
   )
 
 // The type of the field that a pattern such as view (n := name) takes out, as the
@@ -303,18 +319,13 @@ let input_holds_loan : bytes -> bytes -> u32 -> u32 -> bool :=
     | _ -> (
       let written := input_written b pattern;
       match true with
-        | _ when opposite (pattern_spells b pattern name) ->
+        | _ when opposite (pattern_binds b pattern name true) ->
           input_holds_loan g b name (next_sibling b pattern)
         | _ when written = 0               -> true
         | _ when is_owned_type g b written -> false
         | _ when refers_to_name b name (input_bound b pattern) -> may_lend g b written
         | _                                                    -> true
     )
-
-let pattern_spells : bytes -> u32 -> u32 -> bool :=
-  | b pattern name -> match refers_to_name b name pattern with
-    | true  -> true
-    | false -> spells_among b (first_child b pattern) name
 
 // A function gives what its result or its body tells. With a letter in its type, the
 // arguments tell it. Any other function value may give anything.
@@ -360,6 +371,7 @@ let local_clauses : bytes -> u32 -> u32 :=
     let value    := unwrapped b (next_sibling b patterns);
     match true with
       | _ when not_kind b (first_child b patterns) tree_name -> 0
+      | _ when 0 < next_sibling b (first_child b patterns)   -> 0
       | _ when not_kind b value tree_clauses                 -> 0
       | _                                                    -> value
   )
