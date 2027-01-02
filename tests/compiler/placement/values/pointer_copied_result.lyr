@@ -1,0 +1,28 @@
+// A result holds the loan that an arm gives on.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+  result.(err, ok, result),
+)
+
+let pair := (
+  a : u32,
+  b : u32,
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let lend : ref pair -> result (ref u32) u32 :=
+  | r -> ok r.a
+
+let main :=
+  | () -> (
+    let x := pair (a := 7, b := 8);
+    let f :=
+      | (r : ref pair) -> match lend r with
+        | ok p  -> p
+        | err _ -> r.b;
+    addr (f x) - addr x.a
+  )

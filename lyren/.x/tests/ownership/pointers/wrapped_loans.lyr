@@ -2,9 +2,9 @@
 // functions wrap, also where the program writes the type of the loan by another name or
 // not at all.
 
-// A function that only wraps such a record writes no `ref` itself. The loan inside still
-// names the owner, also if both records are values without a name, and plain fields stay
-// apart.
+// A function that only wraps such a record writes no `ref` itself. The loan inside
+// still names the owner, also if both records are values without a name, and plain
+// fields stay apart.
 let wrapped_call_results := (
   id := "MEM.ADDR.269",
   source := raw """
@@ -51,8 +51,8 @@ let wrapped_call_results := (
   execute := (status := pass, value := "(0, 0, 0, false, false)", native := pass),
 )
 
-// A wrapper three levels deep can be taken apart again by functions that give a record or
-// the loan itself, and a function can be lent it.
+// A wrapper three levels deep can be taken apart again by functions that give a record
+// or the loan itself, and a function can be lent it.
 let unwrapped_call_results := (
   id := "MEM.ADDR.270",
   source := raw """
@@ -309,4 +309,38 @@ let replaced_lending_function := (
     """,
   check := (status := pass, checker := next, verdict := accept),
   execute := (status := pass, value := "(0, 0)", native := pass),
+)
+
+// The loan lies in nine tuples that a function writes as its result. No depth hides it
+// from a closure that opens them all.
+let loan_in_nine_tuples := (
+  id := "MEM.ADDR.276",
+  source := raw """
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let of :
+      ref u32 -> ((((((((ref u32, u32), u32), u32), u32), u32), u32), u32), u32) :=
+      | p -> ((((((((p, 0), 0), 0), 0), 0), 0), 0), 0)
+
+    let main :=
+      | () -> (
+        let x := u32 7;
+        let f :=
+          | (p : ref u32) -> (
+            let (a7, _) := of p;
+            let (a6, _) := a7;
+            let (a5, _) := a6;
+            let (a4, _) := a5;
+            let (a3, _) := a4;
+            let (a2, _) := a3;
+            let (a1, _) := a2;
+            let (q, _) := a1;
+            q
+          );
+        addr (f x) - addr x
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "0", native := pass),
 )

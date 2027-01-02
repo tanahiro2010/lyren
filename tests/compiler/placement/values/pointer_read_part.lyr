@@ -1,0 +1,28 @@
+// A pattern takes the loan out of a tuple, which gives the words behind it.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let view := (
+  n : u32,
+  r : ref u32,
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref u32 -> view :=
+  | x -> view (n := 1, r := x)
+
+let main :=
+  | () -> (
+    let x := u32 7;
+    let f :=
+      | (v : view) -> (
+        let (q, _) := (v.r, 1);
+        q
+      );
+    addr (f (of x)) - addr x
+  )

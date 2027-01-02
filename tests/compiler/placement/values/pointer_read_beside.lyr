@@ -1,0 +1,24 @@
+// An arm of pick gives on a loan that it took out. The result that pick writes tells
+// so, and the function in a place still makes a number of its own.
+let env.core.(
+  bool.(bool, false, true),
+  mem.(mut, ref),
+  num.(u32, u64),
+  option.(none, option, some),
+  ptr.(ptr),
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let pick : option (ref u32) -> ref u32 -> ref u32 :=
+  | (some q) _ -> q
+  | none r     -> r
+
+let main :=
+  | () -> (
+    let x    := u32 7;
+    let next := mut (| (n : u32) -> n + 1);
+    let lent := pick (some (ref x)) x;
+    (addr (next 1) - addr x < 1, addr lent - addr x)
+  )

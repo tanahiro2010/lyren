@@ -1,0 +1,30 @@
+// A type of its own around a loan gives it on.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let pair := (
+  a : u32,
+  b : u32,
+)
+
+let held := new (ref u32)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let lend : ref pair -> held :=
+  | r -> held r.a
+
+let open_held : held -> ref u32 :=
+  | (held p) -> p
+
+let main :=
+  | () -> (
+    let x := pair (a := 7, b := 8);
+    let f :=
+      | (r : ref pair) -> open_held (lend r);
+    addr (f x) - addr x.a
+  )

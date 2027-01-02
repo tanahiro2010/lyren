@@ -1,0 +1,32 @@
+// A constructor of a sum holds the loan that an arm gives on.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let pair := (
+  a : u32,
+  b : u32,
+)
+
+let maybe := (
+  | hold (ref u32)
+  | nothing
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let lend : ref pair -> maybe :=
+  | r -> hold r.a
+
+let main :=
+  | () -> (
+    let x := pair (a := 7, b := 8);
+    let f :=
+      | (r : ref pair) -> match lend r with
+        | hold p  -> p
+        | nothing -> r.b;
+    addr (f x) - addr x.a
+  )

@@ -1,8 +1,12 @@
 pointer_copied_alias unsupported expression at addr
+pointer_copied_choice unsupported field at a
 pointer_copied_loan unsupported expression at addr
 pointer_copied_names unsupported expression at addr
+pointer_copied_new unsupported expression at p
 pointer_copied_part unsupported expression at addr
 pointer_copied_record unsupported expression at f
+pointer_copied_result unsupported input at result
+pointer_copied_sum unsupported expression at addr
 pointer_escaping_capture unsupported expression at addr
 pointer_escaping_closure unsupported expression at addr
 pointer_fail_temp_ref unsupported expression at oops
@@ -12,11 +16,20 @@ pointer_indexed passed
 pointer_input passed
 pointer_lent passed
 pointer_lent_address passed
+pointer_lent_generic passed
 pointer_loan_fields passed in parts
 pointer_payload passed
 pointer_place passed
+pointer_read_arm unsupported expression at addr
+pointer_read_beside passed
+pointer_read_element unsupported expression at addr
 pointer_read_field unsupported expression at addr
+pointer_read_letter unsupported expression at addr
 pointer_read_loan unsupported expression at addr
+pointer_read_outside unsupported expression at addr
+pointer_read_part unsupported expression at addr
+pointer_read_place unsupported expression at addr
+pointer_read_value passed in parts
 pointer_ref_rvalue passed
 pointer_request passed
 pointer_shared passed

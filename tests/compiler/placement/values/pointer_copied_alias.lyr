@@ -1,5 +1,5 @@
-// The result of lend is a loan by the name of an alias, and a place holds a function that
-// hands it on.
+// The result of lend is a loan by the name of an alias, and a place holds a function
+// that hands it on.
 let env.core.(
   mem.(mut, ref),
   num.(u32, u64),

@@ -1,5 +1,5 @@
-// A closure without a written result reads a field that is a loan. It gives the words of
-// what the field lends, and the address of these is not the one of o.
+// A closure without a written result reads a field that is a loan. It gives the words
+// of what the field lends, and the address of these is not the one of o.
 let env.core.(
   mem.(ref),
   num.(u32, u64),

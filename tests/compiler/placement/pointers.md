@@ -12,11 +12,19 @@ say of them.
 | pointer_lent | Two pointers to a field that a function lends, one of them through a function that picks an input. The generator gives the value, since nothing asks for an address. | `value 42` |
 | pointer_lent_address | The call runs once. The pointer to a field of its result names the same field of the input even when its neighbor holds the same value. | `log lend`, then `value (8, 0, false)` |
 | pointer_loan_fields | Fields of a record from a call, which owns a box and holds loans. The box ends once the field is read, and a plain field gets a place of its own. | `heap+2 heap-2` and `heap+1 heap-1` three times each, then `value 2` |
+| pointer_lent_generic | A closure hands on a generic record whose argument is a loan. The path through it names the owner. | `log d1`, then `value 0` |
 | pointer_copied_loan | A function in a place hands on a loan that the generator copied, as the declaration that gives it writes no result. | unsupported expression at `addr (f x)` |
 | pointer_copied_record | The same with a loan in a field of a record. | unsupported expression at `(f o)` |
 | pointer_copied_alias, pointer_copied_names | The result is a loan by the name of an alias, and in the second so is the input. | unsupported expression at `addr (f x)` |
 | pointer_copied_part | A tuple gives such a function. | unsupported expression at `addr (f x)` |
 | pointer_read_loan, pointer_read_field | A closure or a local reads a field that is a loan, which gives the words behind it. | unsupported expression at `addr` |
+| pointer_copied_result, pointer_copied_choice | A call gives a loan in a result or a generic sum, and an arm takes it out. | unsupported input at `result`, unsupported field at `a` |
+| pointer_copied_sum, pointer_copied_new | The same for a plain sum and for a type of its own, which the checker does not read yet. | unsupported expression at `addr`, and at `p` |
+| pointer_read_part, pointer_read_arm | A closure takes the loan out of a tuple by a pattern or an arm. | unsupported expression at `addr` |
+| pointer_read_letter, pointer_read_element | The loan goes through `id` or an array. | unsupported expression at `addr` |
+| pointer_read_outside, pointer_read_place | The pattern stands around the closure, or the function lies in a place. | unsupported expression at `addr` |
+| pointer_read_value | The same patterns take numbers out, which have places of their own. | `value (false, false, false, false, 0)` |
+| pointer_read_beside | An arm gives on a loan under a written result, which says nothing of the function in a place beside it. | `value (false, 0)` |
 | pointer_request | A written local as the input of an operation, which copies it. | `value 40` |
 | pointer_failure | A write before a failure stays. | `value (3, ok 2, err 30)` |
 | place_turns | 100,000 turns whose number has a record, since a call takes it, in a unit that writes a local. | `value 705282704` |

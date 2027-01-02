@@ -1,6 +1,6 @@
 // The type of lend does not say that it gives a loan, so the generator copies that. A
-// place holds a function that hands it on, whose type does not say so either. An address
-// of the result would be that of the copy, so the program is refused.
+// place holds a function that hands it on, whose type does not say so either. An
+// address of the result would be that of the copy, so the program is refused.
 let env.core.(
   mem.(mut, ref),
   num.(u32, u64),

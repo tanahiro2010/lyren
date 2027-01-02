@@ -1,0 +1,36 @@
+// The argument of a generic record is a loan. The closure hands such a record on, and
+// the path through it names o. The ticket ends before the address is taken.
+let env.core.(
+  effect.(attempt, log),
+  mem.(alloc, ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let big := (
+  k : u32,
+  w : u32,
+)
+
+let ticket := new u32
+
+let drop : ticket -> () / log, alloc :=
+  | (ticket n) -> match with attempt (log "d${n}") with
+    | _ -> ()
+
+let wrap :=
+  | a -> (t : ticket, v : a)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref big -> wrap (ref big) :=
+  | o -> wrap (t := ticket 1, v := o)
+
+let main : () -> u64 / address_observation, log, alloc :=
+  | () -> (
+    let o := big (k := 7, w := 8);
+    let f :=
+      | (r : ref big) -> of r;
+    addr (f o).v.w - addr o.w
+  )
