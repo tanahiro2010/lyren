@@ -2,10 +2,9 @@
 // index counts its bytes from 0.
 let env.core.bool.(bool, false, true)
 let env.core.num.(u32)
-let env.s0.mem.(alloc, bytes, put, size)
+let env.s0.mem.(alloc, bytes, get4, put, put4, size)
 
 let env.package.text.ascii
-let env.package.text.find
 let {pub} env.package.text.parts.(
   append, concat, drop, into, join, part_into, slice, take
 )
@@ -13,25 +12,39 @@ let env.package.text.rules.byte_runs.(fill_bytes, repeat_prefix)
 let env.package.text.rules.substrings.(next_span)
 
 // The text with every place of a part replaced, from left to right. The empty
-// part has no place.
+// part has no place. The places are kept, so the text is searched only once.
 let {pub} replace : bytes -> bytes -> bytes -> bytes :=
-  | part other text -> (
-    let places := find.count part text;
-    let result := alloc (size text + places * size other - places * size part);
-    let _      := replace_into result part other text places 0 0;
-    result
+  | part other text -> match size part with
+    | 0 -> repeat 1 text
+    | _ -> (
+      let starts := alloc (4 * (size text / size part));
+      let places := mark starts part text 0 0;
+      let result := alloc (size text + places * size other - places * size part);
+      let _      := replace_into result (size part) other text starts places 0 0 0;
+      result
+    )
+
+// Write where each place starts, four bytes each, and give how many there are.
+let mark : bytes -> bytes -> bytes -> u32 -> u32 -> u32 :=
+  | starts part text places at -> (
+    let (present, (start, after)) := next_span part text at;
+    match present with
+      | false -> places
+      | true  -> (
+        let _ := put4 (starts, 4 * places, start);
+        mark starts part text (places + 1) after
+      )
   )
 
-let replace_into : bytes -> bytes -> bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
-  | region part other text places start at -> match places with
-      | 0 -> part_into region text start (size text) at
+let replace_into :
+  bytes -> u32 -> bytes -> bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
+  | region width other text starts places done from at -> match places - done with
+      | 0 -> part_into region text from (size text) at
       | _ -> (
-        let (present, (stop, after)) := next_span part text start;
-        match present with
-          | false -> at
-          | true  -> part_into region text start stop at
-            |> into region other
-            |> replace_into region part other text (places - 1) after
+        let start := get4 (starts, 4 * done);
+        part_into region text from start at
+          |> into region other
+          |> replace_into region width other text starts places (done + 1) (start + width)
       )
 
 let {pub} repeat : u32 -> bytes -> bytes :=
