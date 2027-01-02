@@ -1,0 +1,29 @@
+// copy.replace: empty
+let env.memory := 512
+let env.core.num.(u32)
+let env.s0.mem.(bytes, get, size)
+let env.package.io.print
+let env.package.text.copy
+
+let sum : bytes -> u32 -> u32 -> u32 :=
+  | text at total -> match at with
+    | _ when at < size text ->
+      sum text (at + 1) (total + get (text, at) + at)
+    | _ -> total
+
+let turns : u32 -> bytes -> u32 -> u32 :=
+  | count text total -> match count with
+    | 0 -> total
+    | _ ->
+      let out := copy.replace "" "y" text
+      turns (count - 1) text (total + size out + get (out, count))
+
+let main : u32 -> u32 :=
+  | _ ->
+    let text := copy.repeat 8192 "abcdefgh"
+    let out  := copy.replace "" "y" text
+    let _    := turns 400 text 0 |> print.decimal
+    let _    := print.text " "
+    let _    := sum out 0 0 |> print.decimal
+    let _    := print.line ""
+    0
