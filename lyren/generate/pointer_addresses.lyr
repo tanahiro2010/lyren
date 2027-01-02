@@ -352,10 +352,10 @@ let is_owned_expr : bytes -> bytes -> u32 -> bool :=
       | 1  -> (
         let local := find_local g b inner;
         match true with
-          | _ when true_word b inner  -> true
-          | _ when false_word b inner -> true
-          | _ when local = 0          -> false
-          | _ -> load_word g (local_record (local - 1) + 12) / local_owned % 2 = 1
+          | _ when 0 < local ->
+            load_word g (local_record (local - 1) + 12) / local_owned % 2 = 1
+          | _ when true_word b inner -> true
+          | _                        -> false_word b inner
       )
       | 2  -> true
       | 6  -> true

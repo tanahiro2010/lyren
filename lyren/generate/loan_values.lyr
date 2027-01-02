@@ -114,11 +114,11 @@ let call_reads_loan : bytes -> bytes -> u32 -> u32 -> bool :=
           | true  -> some_holds_loan g b rest steps
           | false -> false
         | _                              -> some_holds_loan g b rest steps
-      | _ when is_kind b head tree_clauses    -> clauses_hold_loan g b head steps
-      | _ when prelude_code b head = word_ref -> place_reads_loan g b rest steps
-      | _ when prelude_code b head = word_mut -> place_reads_loan g b rest steps
-      | _ when 0 < prelude_code b name        -> some_reads_loan g b rest steps
-      | _ when binder = 0 -> some_holds_loan g b rest steps
+      | _ when is_kind b head tree_clauses -> clauses_hold_loan g b head steps
+      | _ when binder = 0 -> match prelude_code b name with
+        | 0 -> some_holds_loan g b rest steps
+        | _ when prelude_code b head - word_ref < 2 -> place_reads_loan g b rest steps
+        | _                                         -> some_reads_loan g b rest steps
       | _ when steps = 0  -> true
       | _ when not_kind b binder tree_binding -> some_holds_loan g b rest steps
       | _ -> match local_clauses b binder with
