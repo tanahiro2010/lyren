@@ -335,10 +335,11 @@ Starting from `main` (or library exports), the [worklist](instances.lyr) special
 
 A pre-pass over the *use graph* detects growing cycles (e.g., `(a, a)`, `box a`, closures) and excludes those type params (using descriptions) and function params (using values) from keys.
 
-The proposed representation for existential function packages and
-[`dyn`](https://github.com/lyren-lang/lyren/issues/9318) is a tag, an address
-and a loan or duty. Calls and drops would switch on the tag. The source
-forms for these packages remain open.
+Existential function packages and
+[`dyn`](https://github.com/lyren-lang/lyren/issues/9318) are not built yet. In
+[chapter 56](../.x/spec/56-dynamic-dispatch.md#cost), a handle is the address and one
+word that names a constant record. A call is one load and one indirect call, and
+dropping an owner runs the hidden destructor.
 
 ### Functions as values
 
@@ -367,8 +368,9 @@ self-referential closure escapes into a cell, block or task.
 
 [Chapter 28](../.x/spec/28-computation.md#functions) rules out hidden
 allocation. It requires explicit storage, a lifetime and operations to
-call and drop an open package. [Issue #9428](https://github.com/lyren-lang/lyren/issues/9428)
-tracks how to express that contract. There is no package syntax to use yet.
+call and drop an open package. That is a
+[package of a function](../.x/spec/56-dynamic-dispatch.md#functions),
+`box (dyn (a -> b))`, which is not built yet.
 
 Polymorphic function inputs (`({a} -> a -> a)`) that a call names get
 [copies](links.md#functions-that-work-at-many-types). Coda refuses the

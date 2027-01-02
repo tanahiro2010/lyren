@@ -224,8 +224,10 @@ let keep : u32 -> (() -> a / (ask, e)) -> a / (async, e) :=
   function that gives the next one. The link [holds](ask_holds.lyr) the box: `rt_req_free`
   only notes that it is gone, and the handler has it back or the block goes with the answer.
 - Any other owner is refused with `unsupported memory` if the program has a `race`, a scope
-  or a function that gives turns and fails (`turns_over_an_option`,
-  [#9674](https://github.com/lyren-lang/lyren/issues/9674)). A handler beside other threads is refused with `unsupported effects`.
+  or a function that gives turns and fails (`turns_over_an_option`).
+  [Chapter 28](../.x/spec/28-computation.md#cancelled-clauses) gives back any whole
+  owner, which is not lowered yet. A handler beside other threads is refused with
+  `unsupported effects`.
 - If the work behind a `k` is cancelled, its function drops what it took along. The older
   records are dropped behind it.
 
