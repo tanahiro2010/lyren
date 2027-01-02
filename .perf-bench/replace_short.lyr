@@ -10,7 +10,7 @@ let env.core.(
 let env.std.(io.(print), text)
 
 let main :=
-  | () -> print "${turns 1500000 0}"
+  | () -> print "${turns 3000000 0}"
 
 let turns : u32 -> u64 -> u64 / alloc, fail oom :=
   | 0 total -> total
