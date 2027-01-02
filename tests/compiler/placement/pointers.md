@@ -23,6 +23,10 @@ say of them.
 | pointer_read_part, pointer_read_arm | A closure takes the loan out of a tuple by a pattern or an arm. | unsupported expression at `addr` |
 | pointer_read_letter, pointer_read_element | The loan goes through `id` or an array. | unsupported expression at `addr` |
 | pointer_read_outside, pointer_read_place | The pattern stands around the closure, or the function lies in a place. | unsupported expression at `addr` |
+| pointer_label_step, pointer_label_arm | Behind `let q := v.r;` a pattern `boxed (q := k,)` takes a record apart. Its `q` is a label, so the last `q` is still the loan. | unsupported expression at `addr` |
+| pointer_label_outside | That pattern stands around the closure. | unsupported expression at `addr` |
+| pointer_label_input | A label or a type of the first input has the name of the second one, which gives its loan on. | `value (0, 0)` |
+| pointer_lent_path | `ref v.r.b` and `ref o.v.r.b` lend the place behind the loan, from closures, a place, a declaration and a step. | six times 0, then `false` twice |
 | pointer_read_value | The same patterns take numbers out, which have places of their own. | `value (false, false, false, false, 0)` |
 | pointer_read_beside | An arm gives on a loan under a written result, which says nothing of the function in a place beside it. | `value (false, 0)` |
 | pointer_request | A written local as the input of an operation, which copies it. | `value 40` |

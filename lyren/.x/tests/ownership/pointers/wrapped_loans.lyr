@@ -344,3 +344,45 @@ let loan_in_nine_tuples := (
   check := (status := pass, checker := next, verdict := accept),
   execute := (status := pass, value := "0", native := pass),
 )
+
+// ref lends the place at the end of a path, not a copy of it, also through a loan in a
+// field and a function in a place.
+let paths_behind_loans := (
+  id := "MEM.ADDR.277",
+  source := raw """
+    let pair := (
+      a : u32,
+      b : u32,
+    )
+
+    let view := (
+      n : u32,
+      r : ref pair,
+    )
+
+    let outer := (
+      k : u32,
+      v : view,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let of : ref pair -> view :=
+      | r -> view (n := 1, r := r)
+
+    let main :=
+      | () -> (
+        let p := pair (a := 7, b := 8);
+        let f := mut (| (v : view) -> ref v.r.b);
+        let g := mut (| (o : outer) -> ref o.v.r.b);
+        (
+          addr (f (of p)) - addr p.b,
+          addr (g (outer (k := 1, v := of p))) - addr p.b,
+          addr (f (of p)) - addr p.a < 1,
+        )
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0, false)", native := pass),
+)

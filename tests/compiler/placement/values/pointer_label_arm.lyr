@@ -1,0 +1,34 @@
+// The arm has the label q and binds only k.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let view := (
+  n : u32,
+  r : ref u32,
+)
+
+let boxed := (q : u32,)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref u32 -> view :=
+  | x -> view (n := 1, r := x)
+
+let main :=
+  | () -> (
+    let x := u32 7;
+    let f :=
+      | (v : view) -> (
+        let q := v.r;
+        match boxed (q := 1,) with
+          | boxed (q := k,) -> (
+            let _ := k;
+            q
+          )
+      );
+    addr (f (of x)) - addr x
+  )

@@ -269,6 +269,12 @@ other status is success.
   [a letter](../../tests/compiler/placement/values/pointer_read_letter.lyr).
   [loan_values.lyr](loan_values.lyr) asks what binds each name there, and what it cannot
   tell counts as a loan.
+  The label of a field, a type and a constructor in a pattern
+  [bind no name](../../tests/compiler/placement/values/pointer_label_step.lyr).
+  `ref v.r.b` gives the place at the end of its path, if `v.r` is a loan or `v` is one
+  ([a program](../../tests/compiler/placement/values/pointer_lent_path.lyr),
+  [MEM.ADDR.277](../.x/tests/ownership/pointers/wrapped_loans.lyr)). Without such a place
+  it is unsupported in a unit that asks for addresses.
   A name in a block or an arm stands for what binds it last there. Only the value of a
   step that binds this name alone tells whether it is a copy or a loan. Any other pattern
   that hides the name leaves the place unsupported

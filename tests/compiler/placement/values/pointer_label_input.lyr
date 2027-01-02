@@ -1,0 +1,35 @@
+// The first input has a label q or a type with the name of the second one, and holds
+// numbers. The loan comes out of the second input.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let boxed := (q : u32,)
+
+let two   := (ref u32, u32)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref u32 -> two :=
+  | x -> (x, 1)
+
+let main :=
+  | () -> (
+    let x := u32 7;
+    let t := boxed (q := 1,);
+    let f :=
+      | (boxed (q := k,) : boxed) (q : two) -> (
+        let _ := k;
+        let (r, _) := q;
+        r
+      );
+    let g :=
+      | (_ : boxed) (boxed : two) -> (
+        let (r, _) := boxed;
+        r
+      );
+    (addr (f t (of x)) - addr x, addr (g t (of x)) - addr x)
+  )

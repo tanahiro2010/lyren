@@ -1,0 +1,30 @@
+// The step with the label q stands around the closure, behind the q that it reads.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let view := (
+  n : u32,
+  r : ref u32,
+)
+
+let boxed := (q : u32,)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref u32 -> view :=
+  | x -> view (n := 1, r := x)
+
+let main :=
+  | () -> (
+    let x := u32 7;
+    let (q, _) := ((of x).r, 1);
+    let boxed (q := k,) := boxed (q := 1,);
+    let _ := k;
+    let f :=
+      | (_ : u32) -> q;
+    addr (f 1) - addr x
+  )

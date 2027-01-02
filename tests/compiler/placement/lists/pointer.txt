@@ -14,9 +14,14 @@ pointer_failure passed
 pointer_held passed
 pointer_indexed passed
 pointer_input passed
+pointer_label_arm unsupported expression at addr
+pointer_label_input passed
+pointer_label_outside unsupported expression at addr
+pointer_label_step unsupported expression at addr
 pointer_lent passed
 pointer_lent_address passed
 pointer_lent_generic passed
+pointer_lent_path passed in parts
 pointer_loan_fields passed in parts
 pointer_payload passed
 pointer_place passed

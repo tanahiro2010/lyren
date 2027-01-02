@@ -1,0 +1,55 @@
+// ref lends the place at the end of a path, also behind a loan in a field. The fields
+// before the loan have places of their own, which the last two lines compare.
+let env.core.(
+  mem.(ref, mut),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let pair := (
+  a : u32,
+  b : u32,
+)
+
+let view := (
+  n : u32,
+  r : ref pair,
+)
+
+let outer := (
+  k : u32,
+  v : view,
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref pair -> view :=
+  | r -> view (n := 1, r := r)
+
+let lend : view -> ref u32 :=
+  | v -> ref v.r.b
+
+let main :=
+  | () -> (
+    let p := pair (a := 7, b := 8);
+    let v := of p;
+    let o := outer (k := 1, v := v);
+    let f :=
+      | (v : view) -> ref v.r.b;
+    let g :=
+      | (o : outer) -> ref o.v.r.b;
+    let h :=
+      | (r : ref pair) -> ref r.b;
+    let m := mut (| (v : view) -> ref v.r.b);
+    (
+      addr (f    v) - addr p.b,
+      addr (g    o) - addr p.b,
+      addr (h    p) - addr p.b,
+      addr (m    v) - addr p.b,
+      addr (lend v) - addr p.b,
+      addr (ref v.r.b) - addr p.b,
+      addr (ref v.r.a) - addr p.b < 1,
+      addr (f v) - addr p.a < 1,
+    )
+  )
