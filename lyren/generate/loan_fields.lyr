@@ -192,6 +192,27 @@ let lends_result : bytes -> bytes -> u32 -> bool :=
     | _ when opposite (gives_place b (rooted b argument))  -> false
     | _                                                    -> names_addresses g b
 
+// Whether ref e has to lend the place of a field: that of what e gives, or one behind a
+// loan. Its type alone does not tell, since path_type stops at the place of a loan. An
+// address shows a copy of the field, so without a place the program is refused.
+let lends_field : bytes -> bytes -> u32 -> bool :=
+  | g b argument -> (
+    let node  := unwrapped b argument;
+    let local := match is_kind b node tree_select with
+      | true  -> named_local g b (rooted b node)
+      | false -> 0;
+    let ty := found_local_type g local;
+    let (own, crossed) := match true with
+      | _ when local = 0 -> (0, false)
+      | _ when opposite (names_addresses g b) -> (0, false)
+      | _                                     -> crosses_loan g b node ty;
+    match true with
+      | _ when local = 0     -> lends_result g b argument
+      | _ when crossed       -> has_shared_place g (unplaced own)
+      | _ when is_storage ty -> has_shared_place g (unplaced own)
+      | _                    -> false
+  )
+
 // A path through a loan names a place that stays. A field of a new value gets a place
 // of its own. Lower what gives the value once. Nobody keeps that, so what it owns ends
 // as soon as the field is there, as for a field that is read, see project_value.

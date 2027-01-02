@@ -69,7 +69,8 @@ let push_place : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
       | false -> push_local g b name place first 0 at
     | _                         -> push_local g b name place first 0 at
 
-// The type of the place of a part, or zero for one whose words may not be written there.
+// The type of the place of a part, or zero for one whose words may not be written
+// there.
 let part_in_place : bytes -> u32 -> u32 :=
   | g ty -> (
     let own := owner_of ty;
@@ -78,12 +79,12 @@ let part_in_place : bytes -> u32 -> u32 :=
       | false -> 0
   )
 
-// Places inside a slot or a block. The part of a list or a box that a pattern names with
-// a type mut t lies in a slot, or in the block of a payload of several words. Such a word
-// has no record in the table of the cells. Its place is the number of the word of the
-// machine where it lies, as that of a cell is. So a call, a read, a write and a result
-// take the place as they take any other, and nothing is copied back. Only cell_set tells
-// the two apart, since what a cell held may have to go.
+// Places inside a slot or a block. The part of a list or a box that a pattern names
+// with a type mut t lies in a slot, or in the block of a payload of several words. Such
+// a word has no record in the table of the cells. Its place is the number of the word
+// of the machine where it lies, as that of a cell is. So a call, a read, a write and a
+// result take the place as they take any other, and nothing is copied back. Only
+// cell_set tells the two apart, since what a cell held may have to go.
 //
 // While the loan lives nobody drops or replaces the value around it, which the checker
 // proves, so the slot stays where it is.
@@ -173,8 +174,8 @@ let lends_named_place : bytes -> bytes -> u32 -> bool :=
     | 30 -> passes_loan g b (unwrapped b (first_child b place))
     | _  -> false
 
-// Whether mut p may be such a loan where the checker told nothing, see mark_untold. Then
-// a copy would lose what is written through it, so mut waits.
+// Whether mut p may be such a loan where the checker told nothing, see mark_untold.
+// Then a copy would lose what is written through it, so mut waits.
 let lends_unasked : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b head place -> match passes_loan g b head with
     | false -> false
@@ -194,8 +195,8 @@ let lends_unasked : bytes -> bytes -> u32 -> u32 -> bool :=
           made_by_mut g b (local_name g (local - 1)) (nodes_at b (node_start b head))
     )
 
-// Whether let x := mut e; binds this name, from node on. An input by value has records of
-// its own too, where a name like it is written, and mut x copies what it holds.
+// Whether let x := mut e; binds this name, from node on. An input by value has records
+// of its own too, where a name like it is written, and mut x copies what it holds.
 let made_by_mut : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b name node -> match true with
     | _ when node = 0 -> false
@@ -215,12 +216,13 @@ let lend_shared : bytes -> bytes -> u32 -> (u32, u32) :=
       | _ when takes_loan expected -> lower_argument g b argument expected
       | _ when shared_place g b 0 inner (node_start b argument) ->
         lend_place g b argument
-      | _ -> lend_constant g b argument
+      | _ when lends_field g b argument -> lend_place    g b argument
+      | _                               -> lend_constant g b argument
   )
 
-// The loan that mut p is. It has the records of p where p has some, and else the word that
-// names the block of an array or a vec. An element or a field of it needs
-// the place in its block, as for a call that returns a loan, see name_element.
+// The loan that mut p is. It has the records of p where p has some, and else the word
+// that names the block of an array or a vec. An element or a field of it needs the
+// place in its block, as for a call that returns a loan, see name_element.
 let lend_named_place : bytes -> bytes -> u32 -> (u32, u32) :=
   | g b argument -> (
     let place := unwrapped b argument;
@@ -238,8 +240,8 @@ let lend_named_place : bytes -> bytes -> u32 -> (u32, u32) :=
       | _                        -> lend_unwritten g b argument (loan_of held)
   )
 
-// The same in a unit that writes no place. No local has records there, so the loan is the
-// value or the handle of the owner.
+// The same in a unit that writes no place. No local has records there, so the loan is
+// the value or the handle of the owner.
 let lend_unwritten : bytes -> bytes -> u32 -> u32 -> (u32, u32) :=
   | g b argument lent -> match is_loan lent with
     | true  -> (

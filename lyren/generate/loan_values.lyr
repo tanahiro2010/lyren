@@ -115,7 +115,8 @@ let call_reads_loan : bytes -> bytes -> u32 -> u32 -> bool :=
           | false -> false
         | _                              -> some_holds_loan g b rest steps
       | _ when is_kind b head tree_clauses    -> clauses_hold_loan g b head steps
-      | _ when prelude_code b head = word_ref -> false
+      | _ when prelude_code b head = word_ref -> place_reads_loan g b rest steps
+      | _ when prelude_code b head = word_mut -> place_reads_loan g b rest steps
       | _ when 0 < prelude_code b name        -> some_reads_loan g b rest steps
       | _ when binder = 0 -> some_holds_loan g b rest steps
       | _ when steps = 0  -> true
@@ -123,6 +124,21 @@ let call_reads_loan : bytes -> bytes -> u32 -> u32 -> bool :=
       | _ -> match local_clauses b binder with
         | 0       -> some_holds_loan g b rest steps
         | clauses -> clauses_hold_loan g b clauses (steps - 1)
+  )
+
+// Whether the path in ref e goes through a loan that is read on the way. Then the place
+// at its end is that of a copy unless the generator finds the one that the loan names,
+// see lends_field.
+let place_reads_loan : bytes -> bytes -> u32 -> u32 -> bool :=
+  | g b place steps -> (
+    let inner := unwrapped b place;
+    match true with
+      | _ when reads_loan g b inner steps  -> true
+      | _ when is_kind b inner tree_select ->
+        place_reads_loan g b (first_child b inner) steps
+      | _ when is_kind b inner tree_index  ->
+        place_reads_loan g b (first_child b inner) steps
+      | _                                  -> false
   )
 
 // Whether the result of a declared function may have the type of an argument, as the
