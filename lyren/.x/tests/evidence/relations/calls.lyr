@@ -323,7 +323,8 @@ let later_open := (
   check := (status := pass, checker := next, verdict := accept),
 )
 
-// A pipeline evaluates g n once, so the input in front and the call agree on its number.
+// A pipeline evaluates g n once, so the input in front and the call agree on its
+// number.
 let stage_number := (
   id := "PRF.REL.103",
   source := raw """
@@ -490,4 +491,82 @@ let stage_inner := (
     at := (line := 10, text := "pick (g n)"),
     message := "Two calls of g may give two numbers. An open option has one length.",
   ),
+)
+
+// A callback that returns its input tells the result of its type. That input can name a
+// number in front of the callback, which only the call replaces.
+let returned_open := (
+  id := "PRF.REL.110",
+  source := raw """
+    let f :=
+      | (u : nat) (k : option (array u8 u) -> a) (xs : a) : u32 -> 0
+
+    let g :=
+      | (u : nat) (xs : a) (k : u32 -> option (array u8 u) -> a) : u32 -> 0
+
+    let h :=
+      | (u : nat) (k : (buf : option (array u8 u), n : u32) -> a) (xs : a) : u32 -> 0
+
+    let use :=
+      | (x y z w : nat) : u32 -> (
+        let c   := none;
+        let d   := none;
+        let e   := none;
+        let i   := none;
+        let one := (| v -> v) (f x (| ys -> ys) c);
+        let two := (| v -> v) ((f y (| ys -> ys)) d);
+        let six := (| v -> v) (g z e (| _ ys -> ys));
+        one + two + six + (| v -> v) (h w (| p -> p.buf) i)
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+)
+
+let returned_later := (
+  id := "PRF.REL.111",
+  source := raw """
+    let f :=
+      | (u : nat) (k : option (array u8 u) -> a) (xs : a) : u32 -> 0
+
+    let run :=
+      | (k : a -> b -> u32) (v : a) (w : b) : u32 -> k v w
+
+    let use :=
+      | (x : nat) (v : u32) : u32 -> (
+        let c := none;
+        run (| n m -> n + m) (f x (| ys -> ys) c) v
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+)
+
+// A body that makes a type of its own still tells, whatever its input names.
+let returned_made := (
+  id := "PRF.REL.112",
+  source := raw """
+    let scored := new (
+      rule  : u32,
+      score : u32,
+    )
+
+    let f :=
+      | (u : nat) (xs : array u8 u) (k : array u8 u -> a) : a -> k xs
+
+    let g :=
+      | (u : nat) (xs : array u8 u) (k : array u8 u -> a / (alloc, fail oom))
+        : a / alloc, fail oom -> k xs
+
+    let own :=
+      | (k : (u : nat) -> array u8 u -> a) : a -> k 2 [1, 2]
+
+    let use :=
+      | (id : u32) : string / alloc, fail oom -> (
+        let one := (| v -> v.rule) (
+          f 2 [1, 2] (| _ -> scored (rule := id, score := 2))
+        );
+        let two := (| v -> v.score) (own (| _ xs -> scored (rule := id, score := one)));
+        (| v -> v) (g 2 [1, 2] (| xs -> "${two}"))
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
 )

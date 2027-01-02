@@ -1,0 +1,14 @@
+// attack: the twin of callback_fin_escapes with a result that names no input
+// source: own
+// expect: value 5
+let env.core.num.(fin, nat, u32)
+
+let f :=
+  | (k : (u : nat) -> fin u -> a) (x : fin 1) (y : fin 5) : (a, a) -> (k 1 x, k 5 y)
+
+let main : () -> u32 :=
+  | () -> (
+    let (p, q) := f (| _ _ -> u32 7) 0 4;
+    let _ := [p, q];
+    5
+  )

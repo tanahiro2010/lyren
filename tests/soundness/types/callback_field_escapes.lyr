@@ -1,0 +1,15 @@
+// attack: a callback gives a field whose type names its own input u
+// source: own
+// expect: unsupported generic
+let env.core.(array.(array), num.(nat, u32, u8))
+
+let f :=
+  | (k : (u : nat) -> (buf : array u8 u, n : u32) -> a) (x : array u8 1)
+    (y : array u8 5) : (a, a) -> (k 1 (buf := x, n := 3), k 5 (buf := y, n := 4))
+
+let main : () -> u32 :=
+  | () -> (
+    let (p, q) := f (| _ p -> p.buf) [42] [1, 2, 3, 4, 5];
+    let _ := [p, q];
+    5
+  )

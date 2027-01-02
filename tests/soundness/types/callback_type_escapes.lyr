@@ -1,0 +1,17 @@
+// attack: a callback gives a type that names its own explicit type
+// source: own
+// expect: unsupported type
+let env.core.(
+  num.(u32),
+  option.(none, option),
+  universe.(type),
+)
+
+let f :=
+  | (k : (t : type 0) -> option t -> a) (x : option u32) : a -> k u32 x
+
+let main : () -> u32 :=
+  | () -> (
+    let _ := f (| _ o -> o) none;
+    5
+  )

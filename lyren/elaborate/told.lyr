@@ -272,7 +272,7 @@ let tell_input : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> bool :=
     let given := unwrapped b argument;
     match true with
       | _ when node_is b given tree_clauses   ->
-        tell_result b e input given depth
+        tell_result b e f passed input given depth
       | _ when told_past e f passed input = 0 -> false
       | _ -> match applied_argument b e argument depth with
         | 0  -> false
@@ -287,7 +287,7 @@ let tell_input : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> bool :=
 // would walk from it past the clause.
 let tell_checked : bytes -> bytes -> u32 -> u32 -> bool :=
   | b e target clauses -> match told_pattern b (first_pattern b clauses) with
-    | true  -> tell_result b e target clauses told_depth
+    | true  -> tell_result b e target 0 target clauses told_depth
     | false -> false
 
 // A clause value whose body makes a record by its name, as
@@ -304,9 +304,11 @@ let tell_checked : bytes -> bytes -> u32 -> u32 -> bool :=
 // each of its patterns, so neither an input nor an effect is told.
 // A returned input can tell the result from the callback's own domains.
 // Leave other bodies alone. A new binder can hide a name outside the clause,
-// even that of the record itself.
-let tell_result : bytes -> bytes -> u32 -> u32 -> u32 -> bool :=
-  | b e input clauses depth -> (
+// even that of the record itself. Neither side may name an input of f in front of this
+// one, and the body may not tell one that the function type itself binds: an outer
+// unknown would take it for every call. See told_past.
+let tell_result : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> bool :=
+  | b e f passed input clauses depth -> (
     let clause := first_child b clauses;
     let first  := first_child b (first_child b clause);
     let body   := unwrapped b (clause_body b clause);
@@ -337,10 +339,10 @@ let tell_result : bytes -> bytes -> u32 -> u32 -> u32 -> bool :=
           | true  -> 0
           | false -> record_named b e head
       );
-    let result := match made with
+    let result := match told_past e f passed made with
       | 0 -> 0
-      | _ -> result_after b e (resolve e input) first;
-    match result with
+      | _ -> result_after b e (resolve e input) first made;
+    match told_past e f passed result with
       | 0 -> false
       | _ -> meet_quietly e result made
   )
@@ -389,14 +391,19 @@ let record_named : bytes -> bytes -> u32 -> u32 :=
       | true  -> named_type b e head
       | false -> 0
 
-// The result of a function type after one input for each pattern from this one on.
-let result_after : bytes -> bytes -> u32 -> u32 -> u32 :=
-  | b e ty pattern -> match true with
-    | _ when pattern = 0              -> ty
+// The result of a function type after one input for each pattern from this one on, or
+// zero if made names one of these inputs.
+let result_after : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
+  | b e ty pattern made -> match pattern with
+    | 0 -> ty
     | _ when braced b pattern         -> 0
     | _ when opposite (is_arrow e ty) -> 0
-    | _ when opposite (elaborate_step e (node_start b pattern)) -> 0
-    | _ -> result_after b e (resolve e (type_second e ty)) (next_sibling b pattern)
+    | _ -> match elaborate_step e (node_start b pattern) with
+      | false -> 0
+      | true  -> match told_past e ty 1 made with
+        | 0 -> 0
+        | _ ->
+          result_after b e (resolve e (type_second e ty)) (next_sibling b pattern) made
 
 // A local function that keeps its type parameters tells nothing as a part, since its
 // use gives them unknowns of their own. A local has the type of its binding; a

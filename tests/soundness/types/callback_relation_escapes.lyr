@@ -1,0 +1,10 @@
+// attack: a callback gives an instance of its own explicit relation
+// source: own
+// expect: unsupported type
+let env.core.num.(nat, u32)
+
+let f :=
+  | (k : (r : nat -> nat -> prop 0) -> reflexive r -> a) (g : a -> u32) : u32 -> 5
+
+let main : () -> u32 :=
+  | () -> f (| _ h -> h) (| _ -> 1)

@@ -1,0 +1,13 @@
+// attack: the twin of callback_type_escapes with a type parameter
+// source: own
+// expect: value 5
+let env.core.(num.(u32), option.(none, option))
+
+let f :=
+  | (k : u32 -> option t -> a) (x : option t) : a -> k 1 x
+
+let main : () -> u32 :=
+  | () -> (
+    let _ : option u32 := f (| _ o -> o) none;
+    5
+  )

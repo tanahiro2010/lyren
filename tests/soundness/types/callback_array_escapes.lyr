@@ -1,0 +1,17 @@
+// attack: a callback gives arrays of 1 and 5 elements one type by its own input u
+// source: own
+// expect: unsupported generic
+let env.core.(array.(array), num.(nat, u32, u8))
+
+let f :=
+  | (k : (u : nat) -> array u8 u -> a) (x : array u8 1) (y : array u8 5) : (a, a) -> (
+    k 1 x,
+    k 5 y,
+  )
+
+let main : () -> u32 :=
+  | () -> (
+    let (p, q) := f (| _ ys -> ys) [42] [1, 2, 3, 4, 5];
+    let _ := [p, q];
+    5
+  )

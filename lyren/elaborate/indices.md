@@ -208,11 +208,19 @@ input in front of it:
 | --- | --- |
 | `tell_round`, `told_overload` in [told.lyr](told.lyr) | The arguments of a call under a clause, as in `(\| v -> v) (f x c)` |
 | `meet_later` in [callbacks.lyr](callbacks.lyr) | The arguments behind a callback, as in `run (\| n -> n + 1) x c v` |
+| `tell_result` in [told.lyr](told.lyr) | The result of a callback that returns its input, as in `f x (\| ys -> ys) c` |
 
 The other inputs still tell, as `v : a` does there. The same holds for an explicit type or
 relation, where the call itself is `unsupported generic`. See
 [PRF.REL.099–102](../.x/tests/evidence/relations/calls.lyr) and the
 [attacks](../../tests/soundness/types/told_type_open.lyr).
+
+A callback still tells a type that its body makes, as `| xs -> scored (...)` under
+`k : array u8 u -> a`. Under `k : (u : nat) -> array u8 u -> a` the callback
+`| _ ys -> ys` tells nothing, since each call of `k` has its own `u` and `a` is one type.
+It is `unsupported generic`. See
+[PRF.REL.110–112](../.x/tests/evidence/relations/calls.lyr) and the
+[attack](../../tests/soundness/types/callback_array_escapes.lyr).
 
 A clause under a type with `(n : nat)` or `(f : nat -> nat)` gets a copy of that type
 with numbers of its own. When it ends, its type gets those of the other one back, and

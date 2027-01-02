@@ -1,0 +1,16 @@
+// attack: a callback in a told call tells the name of an explicit relation
+// source: own
+// expect: unsupported generic
+let env.core.(num.(nat, u32), option.(none, option))
+
+let f :=
+  | (r : nat -> nat -> prop 0) (k : option (reflexive r) -> a) (xs : a) : u32 -> 0
+
+let use :=
+  | (b : nat -> nat -> prop 0) (h : option (reflexive b) -> u32) : u32 -> (
+    let c := none;
+    (| v -> h c + v) (f b (| ys -> ys) c)
+  )
+
+let main : () -> u32 :=
+  | () -> 5

@@ -1,0 +1,20 @@
+// attack: the twin of told_result_type_open with a type parameter
+// source: own
+// expect: value 5
+let env.core.(
+  num.(u32),
+  option.(none, option),
+  universe.(type),
+)
+
+let f :=
+  | (k : option t -> a) (xs : a) : u32 -> 0
+
+let use :=
+  | (b : type 0) (h : option b -> u32) : u32 -> (
+    let c := none;
+    (| v -> h c + v) (f (| ys -> ys) c)
+  )
+
+let main : () -> u32 :=
+  | () -> 5

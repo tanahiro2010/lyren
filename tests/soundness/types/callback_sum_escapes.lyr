@@ -1,0 +1,15 @@
+// attack: a callback gives one type to arrays whose lengths are sums of its inputs
+// source: own
+// expect: unsupported generic
+let env.core.(array.(array), num.(nat, u32, u8))
+
+let f :=
+  | (k : (u : nat) -> (v : nat) -> array u8 (u + v) -> a) (x : array u8 1)
+    (y : array u8 5) : (a, a) -> (k 1 0 x, k 2 3 y)
+
+let main : () -> u32 :=
+  | () -> (
+    let (p, q) := f (| _ _ ys -> ys) [42] [1, 2, 3, 4, 5];
+    let _ := [p, q];
+    5
+  )

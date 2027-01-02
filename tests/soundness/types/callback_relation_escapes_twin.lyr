@@ -1,0 +1,14 @@
+// attack: the twin of callback_relation_escapes with a relation of the caller
+// source: own
+// expect: value 5
+let env.core.num.(nat, u32)
+
+let f :=
+  | (r : nat -> nat -> prop 0) (k : u32 -> reflexive r -> a) (g : a -> u32) : u32 -> 5
+
+let use :=
+  | (r : nat -> nat -> prop 0) (h : reflexive r) (g : reflexive r -> u32) : u32 ->
+    (| (k : u32 -> reflexive r -> reflexive r) -> g (k 1 h)) (| _ i -> i)
+
+let main : () -> u32 :=
+  | () -> 5
