@@ -1,0 +1,26 @@
+// markdown, short cells (not the changed path)
+let env.core.(
+  effect.(fail, state),
+  failure.(oom),
+  mem.(alloc, ref),
+  num.(u32, u64),
+  text.(str, string),
+)
+let env.std.(list, list.(cons, list, nil), text.table)
+
+let row : u32 -> list string / alloc, fail oom :=
+  | _ -> cons ("m0", cons ("m1", cons ("m2", nil)))
+
+let rows : u32 -> list (list string) -> list (list string) / alloc, fail oom :=
+  | 0 made -> made
+  | n made -> rows (n - 1) (cons (row n, made))
+
+let once : () -> string / alloc, state, fail oom :=
+  | () -> table.markdown (cons (table.left, cons (table.right, cons (table.middle, nil)))) (rows 200 nil)
+
+let turns : u32 -> u64 -> u64 / alloc, state, fail oom :=
+  | 0 sum -> sum
+  | n sum -> turns (n - 1) (sum * 31 + u64 (str.len (string.view (once ()))))
+
+let main :=
+  | () -> "${turns 3600 0} ${once ()}"

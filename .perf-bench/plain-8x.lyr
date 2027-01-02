@@ -1,0 +1,26 @@
+// aligned, 8 short cells per row
+let env.core.(
+  effect.(fail, state),
+  failure.(oom),
+  mem.(alloc, ref),
+  num.(u32, u64),
+  text.(str, string),
+)
+let env.std.(list, list.(cons, list, nil), text.table)
+
+let row : u32 -> list string / alloc, fail oom :=
+  | _ -> cons ("c0", cons ("c1", cons ("c2", cons ("c3", cons ("c4", cons ("c5", cons ("c6", cons ("c7", nil))))))))
+
+let rows : u32 -> list (list string) -> list (list string) / alloc, fail oom :=
+  | 0 made -> made
+  | n made -> rows (n - 1) (cons (row n, made))
+
+let once : () -> string / alloc, fail oom :=
+  | () -> table.aligned " | " (cons (table.left, cons (table.right, cons (table.middle, nil)))) (rows 200 nil)
+
+let turns : u32 -> u64 -> u64 / alloc, fail oom :=
+  | 0 sum -> sum
+  | n sum -> turns (n - 1) (sum * 31 + u64 (str.len (string.view (once ()))))
+
+let main :=
+  | () -> "${turns 2400 0} ${once ()}"
