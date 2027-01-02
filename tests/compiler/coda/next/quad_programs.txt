@@ -423,3 +423,46 @@ let main : () -> () / log, alloc, fail oom :=
     over 0x1p-1075 1;
     over 0x1.0000000000000000000000000001p-150 1
   )
+=== entry-quad_patterns
+// A numeral of each format as a pattern. Zero takes both signs, no numeral takes a NaN,
+// and a neighbor that differs in one word of a quad takes an arm of its own.
+let env.core.num.(f32, f64, float, u32)
+
+let quad : float 128 -> u32 :=
+  | 0    -> 1
+  | (-1) -> 2
+  | 0x1.0000000000000000000000000001p+0 -> 3
+  | 0x1.00000000001p+0                  -> 4
+  | (-1e5000)                           -> 5
+  | _                                   -> 6
+
+let minus : float 128 -> u32 :=
+  | (-0.0) -> 1
+  | _      -> 2
+
+let half : float 16 -> u32 :=
+  | 0           -> 1
+  | (-0x1p-24)  -> 2
+  | 65520       -> 3
+  | _           -> 4
+
+let pair : (float 128, f64, f32) -> u32 :=
+  | (0, 0, 0)               -> 1
+  | (1, (-0x1p-1074), _)    -> 2
+  | (_, 0x1p-1074, (-1e40)) -> 3
+  | _                       -> 4
+
+let main :=
+  | () -> (
+    let zero : float 128 := -0.0;
+    let one  : float 128 := 1;
+    let less : float 128 := -1;
+    (
+      (quad 0, quad zero, quad (-1), quad one, quad (zero / zero)),
+      (quad 0x1.0000000000000000000000000001p+0, quad 0x1.00000000001p+0),
+      (quad (less / 0), quad (one / 0), minus 0, minus zero, minus one),
+      (half (-0.0), half (-0x1p-24), half 0x1p-24, half 1e9, half (-1e9)),
+      (pair (zero, -0.0, -0.0), pair (1, -0x1p-1074, 9), pair (1, 0x1p-1074, -1e40)),
+      (pair (zero / zero, 0, 0), pair (zero, 0x1p-1074, 0)),
+    )
+  )

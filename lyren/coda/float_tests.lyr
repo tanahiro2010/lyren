@@ -10,12 +10,13 @@ let coda_test_numeral :
   bytes -> bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> (u32, u32) :=
   | b e f head t vstart at -> match true with
     | _ when is_tall e t           -> tall_test_numeral b e f head t vstart at
+    // A quad has the width of a u128, so this comes before the integers.
+    | _ when coda_is_quad e t      -> float_test_quad b e f head vstart at
     | _ when coda_is_multiword e t -> multiword_test_numeral b e f head t vstart at
     | _ when coda_is_int e t   -> (
       let lit := lower_numeral b e f head t at;
       (emit_binary e f op_eq (ir_vlist_at f vstart) lit at, 1)
     )
-    | _ when coda_is_quad e t  -> float_test_quad b e f head vstart at
     | _ when coda_is_float e t -> (float_test b e f head t vstart at, 1)
     | _                        -> (unsupported e missing_pattern (node_start b head), 0)
 
