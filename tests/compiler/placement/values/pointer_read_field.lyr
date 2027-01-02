@@ -1,0 +1,29 @@
+// So does a local that takes such a field of a record without a name.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let big := (
+  k : u32,
+  w : u32,
+)
+
+let view := (
+  n : u32,
+  r : ref big,
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref big -> view :=
+  | o -> view (n := 1, r := o)
+
+let main :=
+  | () -> (
+    let o := big (k := 7, w := 8);
+    let q := (of o).r;
+    addr q.w - addr o.w
+  )

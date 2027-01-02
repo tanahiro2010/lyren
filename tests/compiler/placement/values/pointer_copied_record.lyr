@@ -1,0 +1,29 @@
+// The same for a record with a loan in it, whose field would name the copy.
+let env.core.(
+  mem.(mut, ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let big := (
+  k : u32,
+  w : u32,
+)
+
+let view := (
+  n : u32,
+  r : ref big,
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of :=
+  | (o : ref big) -> view (n := 1, r := o)
+
+let main :=
+  | () -> (
+    let o := big (k := 7, w := 8);
+    let f := mut (| (r : ref big) -> of r);
+    addr (f o).r.w - addr o.w
+  )

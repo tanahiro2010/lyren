@@ -1,0 +1,27 @@
+// The result of lend is a loan by the name of an alias, and a place holds a function that
+// hands it on.
+let env.core.(
+  mem.(mut, ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let pair := (
+  a : u32,
+  b : u32,
+)
+
+let r_u32 := ref u32
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let lend : ref pair -> r_u32 :=
+  | r -> r.a
+
+let main :=
+  | () -> (
+    let x := pair (a := 7, b := 8);
+    let f := mut (| (r : ref pair) -> lend r);
+    addr (f x) - addr x.a
+  )

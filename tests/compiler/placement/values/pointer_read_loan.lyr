@@ -1,0 +1,31 @@
+// A closure without a written result reads a field that is a loan. It gives the words of
+// what the field lends, and the address of these is not the one of o.
+let env.core.(
+  mem.(ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let big := (
+  k : u32,
+  w : u32,
+)
+
+let view := (
+  n : u32,
+  r : ref big,
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref big -> view :=
+  | o -> view (n := 1, r := o)
+
+let main :=
+  | () -> (
+    let o := big (k := 7, w := 8);
+    let f :=
+      | (v : view) -> v.r;
+    addr (f (of o)).w - addr o.w
+  )

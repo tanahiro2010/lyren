@@ -184,6 +184,7 @@ ownership/pointers/loans.lyr
 ownership/pointers/ranges.lyr
 ownership/pointers/reads.lyr
 ownership/pointers/scalars.lyr
+ownership/pointers/wrapped_loans.lyr
 ownership/projections/defaults.lyr
 ownership/projections/kept.lyr
 ownership/projections/lent_results.lyr

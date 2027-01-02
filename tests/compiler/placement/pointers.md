@@ -12,7 +12,11 @@ say of them.
 | pointer_lent | Two pointers to a field that a function lends, one of them through a function that picks an input. The generator gives the value, since nothing asks for an address. | `value 42` |
 | pointer_lent_address | The call runs once. The pointer to a field of its result names the same field of the input even when its neighbor holds the same value. | `log lend`, then `value (8, 0, false)` |
 | pointer_loan_fields | Fields of a record from a call, which owns a box and holds loans. The box ends once the field is read, and a plain field gets a place of its own. | `heap+2 heap-2` and `heap+1 heap-1` three times each, then `value 2` |
-| pointer_copied_loan | A function in a place hands on a loan that the generator copied, which its type does not tell. | unsupported expression at `addr (f x)` |
+| pointer_copied_loan | A function in a place hands on a loan that the generator copied, as the declaration that gives it writes no result. | unsupported expression at `addr (f x)` |
+| pointer_copied_record | The same with a loan in a field of a record. | unsupported expression at `(f o)` |
+| pointer_copied_alias, pointer_copied_names | The result is a loan by the name of an alias, and in the second so is the input. | unsupported expression at `addr (f x)` |
+| pointer_copied_part | A tuple gives such a function. | unsupported expression at `addr (f x)` |
+| pointer_read_loan, pointer_read_field | A closure or a local reads a field that is a loan, which gives the words behind it. | unsupported expression at `addr` |
 | pointer_request | A written local as the input of an operation, which copies it. | `value 40` |
 | pointer_failure | A write before a failure stays. | `value (3, ok 2, err 30)` |
 | place_turns | 100,000 turns whose number has a record, since a call takes it, in a unit that writes a local. | `value 705282704` |

@@ -1,4 +1,8 @@
+pointer_copied_alias unsupported expression at addr
 pointer_copied_loan unsupported expression at addr
+pointer_copied_names unsupported expression at addr
+pointer_copied_part unsupported expression at addr
+pointer_copied_record unsupported expression at f
 pointer_escaping_capture unsupported expression at addr
 pointer_escaping_closure unsupported expression at addr
 pointer_fail_temp_ref unsupported expression at oops
@@ -11,6 +15,8 @@ pointer_lent_address passed
 pointer_loan_fields passed in parts
 pointer_payload passed
 pointer_place passed
+pointer_read_field unsupported expression at addr
+pointer_read_loan unsupported expression at addr
 pointer_ref_rvalue passed
 pointer_request passed
 pointer_shared passed

@@ -1,0 +1,312 @@
+// MEM.ADDR - 21, Borrowing, and 23, Provenance. Loans in records that other records or
+// functions wrap, also where the program writes the type of the loan by another name or
+// not at all.
+
+// A function that only wraps such a record writes no `ref` itself. The loan inside still
+// names the owner, also if both records are values without a name, and plain fields stay
+// apart.
+let wrapped_call_results := (
+  id := "MEM.ADDR.269",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let inner := (
+      n : u32,
+      r : ref big,
+    )
+
+    let outer := (
+      k : u32,
+      v : inner,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let make_inner : u32 -> ref big -> inner :=
+      | n o -> inner (n := n, r := o)
+
+    let wrap : inner -> outer :=
+      | v -> outer (k := 2, v := v)
+
+    let make_outer : u32 -> inner -> outer :=
+      | k v -> outer (k := k, v := v)
+
+    let main :=
+      | () -> (
+        let o := big (k := 7, w := 8);
+        (
+          addr (wrap (make_inner 1 o)).v.r.w - addr o.w,
+          addr o.k - addr (wrap (make_inner 1 o)).v.r.k,
+          addr (make_outer 1 (make_inner 2 o)).v.r.w - addr o.w,
+          addr (make_outer 1 (make_inner 2 o)).k - addr o.w < 1,
+          addr (make_outer 1 (make_inner 2 o)).v.n - addr o.w < 1,
+        )
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0, 0, false, false)", native := pass),
+)
+
+// A wrapper three levels deep can be taken apart again by functions that give a record or
+// the loan itself, and a function can be lent it.
+let unwrapped_call_results := (
+  id := "MEM.ADDR.270",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let inner := (
+      n : u32,
+      r : ref big,
+    )
+
+    let outer := (
+      k : u32,
+      v : inner,
+    )
+
+    let deep := (
+      z : u32,
+      o : outer,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let make_inner : ref big -> inner :=
+      | o -> inner (n := 1, r := o)
+
+    let wrap : inner -> outer :=
+      | v -> outer (k := 2, v := v)
+
+    let sink : outer -> deep :=
+      | o -> deep (z := 3, o := o)
+
+    let unwrap : outer -> inner :=
+      | o -> o.v
+
+    let peel : inner -> ref big :=
+      | v -> v.r
+
+    let inside : ref outer -> u64 / address_observation :=
+      | o -> addr o.v.r.w
+
+    let main :=
+      | () -> (
+        let o := big (k := 7, w := 8);
+        let d := sink (wrap (make_inner o));
+        (
+          addr (sink (wrap (make_inner o))).o.v.r.w - addr o.w,
+          addr (unwrap (wrap (make_inner o))).r.w - addr o.w,
+          addr (peel (unwrap d.o)).w - addr o.w,
+          inside d.o - addr o.w,
+        )
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0, 0, 0)", native := pass),
+)
+
+// An alias of a `ref` type is that type, in a field and as the result of a function.
+let loans_by_an_alias := (
+  id := "MEM.ADDR.271",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let r_big := ref big
+
+    let r_u32 := ref u32
+
+    let view  := (
+      n : u32,
+      r : r_big,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let of : ref big -> view :=
+      | o -> view (n := 1, r := o)
+
+    let lend : ref big -> r_u32 :=
+      | o -> o.w
+
+    let main :=
+      | () -> (
+        let o := big (k := 7, w := 8);
+        let v := of o;
+        let p := lend o;
+        (
+          addr (of o).r.w - addr o.w,
+          addr v.r.k - addr o.k,
+          addr (lend o) - addr o.w,
+          addr p - addr o.w,
+          addr (of o).n - addr o.w < 1,
+        )
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0, 0, 0, false)", native := pass),
+)
+
+// A `mut` field can lend a record that has a loan itself.
+let mut_field_of_a_lent_record := (
+  id := "MEM.ADDR.272",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let view := (
+      n : u32,
+      r : ref big,
+    )
+
+    let outer := (
+      tag : u32,
+      v   : mut view,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let of : ref big -> view :=
+      | o -> view (n := 1, r := o)
+
+    let wrap_m : mut view -> outer :=
+      | v -> outer (tag := 1, v := v)
+
+    let main :=
+      | () -> (
+        let o := big (k := 7, w := 8);
+        let v := mut (of o);
+        let a := addr (wrap_m v).v.r.w - addr o.w;
+        let z := wrap_m v;
+        (a, addr z.v.r.w - addr o.w, addr z.v.n - addr o.w < 1)
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0, false)", native := pass),
+)
+
+// The same where an earlier address has already shown that the record lends its owner.
+let mut_field_after_a_loan := (
+  id := "MEM.ADDR.273",
+  source := raw """
+    let big := (
+      k : u32,
+      w : u32,
+    )
+
+    let view := (
+      n : u32,
+      r : ref big,
+    )
+
+    let outer := (
+      tag : u32,
+      v   : mut view,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let of : ref big -> view :=
+      | o -> view (n := 1, r := o)
+
+    let wrap_m : mut view -> outer :=
+      | v -> outer (tag := 1, v := v)
+
+    let main :=
+      | () -> (
+        let o := big (k := 7, w := 8);
+        let a := addr (of o).r.w - addr o.w;
+        let v := mut (of o);
+        (a, addr (wrap_m v).v.r.w - addr o.w)
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0)", native := pass),
+)
+
+// A function that a call gives in an option or a tuple lends its argument, though its
+// result is written with an alias.
+let loans_of_held_functions := (
+  id := "MEM.ADDR.274",
+  source := raw """
+    let pair := (
+      a : u32,
+      b : u32,
+    )
+
+    let r_u32 := ref u32
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let lend : ref pair -> r_u32 :=
+      | r -> r.a
+
+    let pick : bool -> option (ref pair -> r_u32) :=
+      | true  -> some lend
+      | false -> none
+
+    let both : bool -> (ref pair -> r_u32, u32) :=
+      | true  -> (lend, 1)
+      | false -> (lend, 2)
+
+    let main :=
+      | () -> (
+        let x := pair (a := 7, b := 8);
+        let (f, n) := both true;
+        let d := match pick true with
+          | some g -> addr (g x) - addr x.a
+          | none   -> 5;
+        (d, addr x.a - addr (f x), n)
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0, 1)", native := pass),
+)
+
+// A place that holds a function which lends may get another one, whose result names the
+// place that it lends.
+let replaced_lending_function := (
+  id := "MEM.ADDR.275",
+  source := raw """
+    let pair := (
+      a : u32,
+      b : u32,
+    )
+
+    let addr : ref u32 -> u64 / address_observation :=
+      | r -> ptr.address (ptr.from_ref r)
+
+    let lend : ref pair -> ref u32 :=
+      | r -> r.a
+
+    let main :=
+      | () -> (
+        let x     := pair (a := 7, b := 8);
+        let first :=
+          | (r : ref pair) -> lend r;
+        let f := mut first;
+        let a := addr (f x) - addr x.a;
+        f :=
+          | r -> r.b;
+        (a, addr (f x) - addr x.b)
+      )
+    """,
+  check := (status := pass, checker := next, verdict := accept),
+  execute := (status := pass, value := "(0, 0)", native := pass),
+)

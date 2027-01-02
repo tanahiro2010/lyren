@@ -1,6 +1,6 @@
-// Nothing that the generator follows asks for the address of what lend gives, so that
-// is a copy. A place holds the function, whose type does not say so. An address of the
-// result would be that of the copy, so the program is refused.
+// The type of lend does not say that it gives a loan, so the generator copies that. A
+// place holds a function that hands it on, whose type does not say so either. An address
+// of the result would be that of the copy, so the program is refused.
 let env.core.(
   mem.(mut, ref),
   num.(u32, u64),
@@ -15,16 +15,12 @@ let pair := (
 let addr : ref u32 -> u64 / address_observation :=
   | r -> ptr.address (ptr.from_ref r)
 
-let lend : ref pair -> ref u32 :=
-  | r -> r.a
+let lend :=
+  | (r : ref pair) -> ref r.a
 
 let main :=
   | () -> (
-    let x     := pair (a := 7, b := 8);
-    let first :=
-      | (r : ref pair) -> lend r;
-    let f := mut first;
-    f :=
-      | r -> r.b;
-    addr (f x) - addr x.b
+    let x := pair (a := 7, b := 8);
+    let f := mut (| (r : ref pair) -> lend r);
+    addr (f x) - addr x.a
   )
