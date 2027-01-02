@@ -12,6 +12,11 @@ and `suite` answers.
 ```text
 $ cat steps.lyr
 // How many steps a number takes to one, and what a suite says about it.
+let env.core.(
+  arith.(div, mod),
+  effect.(diverge),
+  num.(u32, u64),
+)
 let env.std.testing.(expect, it, suite)
 
 let steps : u64 -> u32 / diverge :=
