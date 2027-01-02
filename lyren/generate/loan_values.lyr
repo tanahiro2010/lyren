@@ -335,8 +335,9 @@ let input_holds_loan : bytes -> bytes -> u32 -> u32 -> bool :=
     | _ -> (
       let written := input_written b pattern;
       match true with
-        | _ when opposite (pattern_binds b pattern name true) ->
+        | _ when opposite (pattern_binds b pattern name true)  ->
           input_holds_loan g b name (next_sibling b pattern)
+        | _ when opposite (pattern_binds b pattern name false) -> true
         | _ when written = 0               -> true
         | _ when is_owned_type g b written -> false
         | _ when refers_to_name b name (input_bound b pattern) -> may_lend g b written
