@@ -374,10 +374,13 @@ test('unsupported shapes and collisions preserve previous outputs', () => {
     'same : slice u32 -> slice u32 := | values -> values',
     'greet : u32 -> str := | _ -> "hi"',
     'pair : array u32 2 -> u32 := | _ -> 42',
+    'chars : slice char -> u32 := | _ -> 42',
+    'index : fin 4 -> u32 := | _ -> 42',
   ]
   for (const declaration of declarations) {
-    writeFileSync(raw, `let env.core.(num.(u32), mem.(mut, ref), array.(slice, array))
-let env.core.text.(str)
+    writeFileSync(raw, `let env.core.num.(fin, u32)
+let env.core.(mem.(mut, ref), array.(slice, array))
+let env.core.text.(char, str)
 
 let {pub} ${declaration}
 `)
