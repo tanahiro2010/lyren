@@ -1,0 +1,27 @@
+// query.encode of 1 pairs, 100000 times.
+let env.core.(
+  effect.(fail),
+  failure.(oom),
+  mem.(alloc, arena, ref),
+  num.(u32, u64),
+  text.(str, string),
+)
+let env.std.(list, list.(cons, list, nil), net.query)
+
+let filled : u32 -> list (string, string) -> list (string, string) / alloc, fail oom :=
+  | 0 made -> made
+  | n made -> filled (n - 1) (cons (("name", "value"), made))
+
+let turns : u32 -> u64 -> ref (list (string, string)) -> u64 / alloc, fail oom :=
+  | 0 sum _ -> sum
+  | n sum pairs -> (
+    let out := query.encode pairs;
+    turns (n - 1) (sum * 31 + u64 (str.len (string.view out))) pairs
+  )
+
+let main :=
+  | () -> (
+    let pairs := filled 1 nil;
+    let last := query.encode (ref pairs);
+    "${turns 100000 0 (ref pairs)} ${last}"
+  )
