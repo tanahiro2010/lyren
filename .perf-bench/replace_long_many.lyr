@@ -1,0 +1,26 @@
+// text.replace of one byte by one byte: 4 KiB, 680 matches.
+let env.core.(
+  effect.(fail),
+  failure.(oom),
+  mem.(alloc),
+  num.(u32, u64),
+  option.(none, some),
+  text.(str, string),
+)
+let env.std.(io.(print), text)
+
+let main :=
+  | () -> (
+    let form := text.repeat 680 "tea+oc";
+    print "${turns 15000 0 (string.view form)}"
+  )
+
+let turns : u32 -> u64 -> str -> u64 / alloc, fail oom :=
+  | 0 total _ -> total
+  | n total form -> (
+    let made := text.replace "+" " " form;
+    let found := match text.find "c" (string.view made) with
+      | some at -> at
+      | none    -> 0;
+    turns (n - 1) (total + u64 found + u64 (str.len (string.view made))) form
+  )
