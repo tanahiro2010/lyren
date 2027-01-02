@@ -210,7 +210,8 @@ let note_copied_loans : bytes -> bytes -> u32 -> u32 :=
 
 // A declaration with loans that is no sharer copies them, and a type is as bad as a
 // function, since a closure can take such a field. Only a written result without a loan
-// rules that out. A sharer without a written result may hand on an input that it copied.
+// rules that out. A sharer without a written result may hand on an input that it
+// copied.
 let may_copy_loan : bytes -> bytes -> u32 -> bool :=
   | g b row -> (
     let state   := get (g, generate_sharer_base + 4 + row);
@@ -228,7 +229,8 @@ let may_copy_loan : bytes -> bytes -> u32 -> bool :=
       | _                       -> decl_takes_ref g b row 0 0
   )
 
-// The name of a type with a loan in it is as good as the word ref, for whoever writes it.
+// The name of a type with a loan in it is as good as the word ref, for whoever writes
+// it.
 let note_holders : bytes -> bytes -> u32 :=
   | g b -> match note_holder_nodes g b (load_word b 20 - 20) 0 false with
     | true  -> note_holders g b

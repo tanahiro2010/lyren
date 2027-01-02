@@ -257,9 +257,18 @@ other status is success.
   ([a place](../../tests/compiler/placement/values/pointer_copied_loan.lyr),
   [a tuple](../../tests/compiler/placement/values/pointer_copied_part.lyr)) if some
   declaration of the unit may copy a loan. One with loans that no address asks for does,
-  unless it writes a result without any. A closure or a local that
+  unless it writes a result without any. Each part of that type counts, also the
+  argument of a generic one or a tuple
+  nine levels deep
+  ([MEM.ADDR.276](../.x/tests/ownership/pointers/wrapped_loans.lyr)). A
+  closure or a local that
   [reads](../../tests/compiler/placement/values/pointer_read_loan.lyr) such a field has a
-  copy as well.
+  copy as well. So has one that takes the loan out by
+  [a pattern](../../tests/compiler/placement/values/pointer_read_part.lyr),
+  [an arm](../../tests/compiler/placement/values/pointer_read_arm.lyr), an index or
+  [a letter](../../tests/compiler/placement/values/pointer_read_letter.lyr).
+  [loan_values.lyr](loan_values.lyr) asks what binds each name there, and what it cannot
+  tell counts as a loan.
   A name in a block or an arm stands for what binds it last there. Only the value of a
   step that binds this name alone tells whether it is a copy or a loan. Any other pattern
   that hides the name leaves the place unsupported

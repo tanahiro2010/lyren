@@ -372,7 +372,8 @@ let emit_records : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
       emit_records g b (operand + 1) (count - 1) at
     )
 
-// The end of a place with an owner drops what its records name then, and gives them back.
+// The end of a place with an owner drops what its records name then, and gives them
+// back.
 let emit_place_end : bytes -> u32 -> u32 -> u32 :=
   | g ty record -> match places_owner ty with
     | false -> emit_place_drop g record (words_of ty)
@@ -457,11 +458,11 @@ let take_place : bytes -> u32 -> u32 -> u32 -> u32 -> (u32, u32) :=
   )
 
 // Whether a value that moves away here may leave its place to a later write. No program
-// then knows by its text whether the place is full where an arm or a step that failed left
-// it, so its words have to tell, see only_slots in empty_places.lyr.
-// A write earlier in a loop may refill a captured place on the next turn.
-// A guard on its contents must move with the whole record. Emptying
-// just the slots would leave a second destructor on the unwind stack.
+// then knows by its text whether the place is full where an arm or a step that failed
+// left it, so its words have to tell, see only_slots in empty_places.lyr. A write
+// earlier in a loop may refill a captured place on the next turn. A guard on its
+// contents must move with the whole record. Emptying just the slots would leave a
+// second destructor on the unwind stack.
 let refills : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b index at -> (
     let action := unwind_action g (local_entry g index);
@@ -603,8 +604,8 @@ let keep_inputs : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
       keep_inputs g b (index + 1) own_floor first body
     )
 
-// Of a value the checker lets nobody write a place that mut e did not make, so any other
-// local is a variable of S0 unless ptr.from_ref takes its place.
+// Of a value the checker lets nobody write a place that mut e did not make, so any
+// other local is a variable of S0 unless ptr.from_ref takes its place.
 let may_write : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> bool :=
   | g b name ty marks first -> (
     let records := match true with
@@ -641,8 +642,8 @@ let may_write : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> bool :=
       )
   )
 
-// Whether the words of a value may have records: all of them are words alone, or it is a
-// product, an option or a result with owners, or an owner in a slot.
+// Whether the words of a value may have records: all of them are words alone, or it is
+// a product, an option or a result with owners, or an owner in a slot.
 let has_records : bytes -> u32 -> bool :=
   | g ty -> match true with
     | _ when holds_owner ty   -> true

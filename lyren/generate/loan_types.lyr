@@ -3,7 +3,7 @@
 // copy.
 let env.core.bool.(bool, false, true)
 let env.core.num.(u32)
-let env.s0.mem.(bytes)
+let env.s0.mem.(bytes, get)
 
 // Whether a written type node is `ref ...`.
 let written_ref : bytes -> u32 -> bool :=
@@ -48,69 +48,64 @@ let fields_hold_ref : bytes -> bytes -> u32 -> bool :=
       | true  -> true
       | false -> fields_hold_ref g b (next_sibling b part)
 
-// Whether a written type is a ref, or a tuple, record, option, array, arrow or mut with
-// one. The place of a mut itself is never a copy here.
+// Whether a written type has a loan anywhere in it: the word ref, or the name of a type
+// with one, which note_holders finds through any number of types, also cyclic ones.
+// Each node counts, whatever it stands for, so no kind of type can hide a loan. The
+// place of a mut itself is never a copy here.
 let writes_loan : bytes -> bytes -> u32 -> bool :=
-  | g b written -> writes_loan_in g b written 8
-
-let writes_loan_in : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b written depth -> match true with
-    | _ when written = 0 -> false
-    | _ when depth = 0   -> false
-    | _ -> (
-      let inner := type_behind g b written 64;
-      let arrow := aliased_arrow g b inner;
-      let next  := depth - 1;
-      match true with
-        | _ when written_ref b inner -> true
-        | _ when 0 < arrow -> match writes_loan_in g b (first_child b arrow) next with
-          | true  -> true
-          | false -> writes_loan_in g b (arrow_target b arrow) next
-        | _ when 0 < first_part b inner    ->
-          parts_write_loan g b (first_part b inner) next
-        | _ when is_kind b inner tree_name -> match find_declared g b inner with
-          | 0 -> false
-          | row when declared_kind g (row - 1) = kind_record ->
-            parts_write_loan g b (first_record_part g b row) next
-          | _                                                -> false
-        | _ when not_kind b inner tree_apply -> false
-        | _ when prelude_code b (first_child b inner) = word_mut   ->
-          writes_loan_in g b (last_sibling b (first_child b inner)) next
-        | _ when prelude_code b (first_child b inner) = word_array ->
-          writes_loan_in g b (next_sibling b (first_child b inner)) next
-        | _ -> match option_argument g b inner with
-          | held when held = inner -> false
-          | held -> writes_loan_in g b held next
-    )
-
-let parts_write_loan : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b part depth -> match part with
+  | g b written -> match written with
     | 0 -> false
-    | _ -> match writes_loan_in g b (part_written b (written_field b part)) depth with
-      | true  -> true
-      | false -> parts_write_loan g b (next_sibling b part) depth
+    | _ when prelude_code b written = word_ref -> true
+    | _ when names_holder g b written          -> true
+    | _ -> some_writes_loan g b (type_child b written)
 
-// Whether some type in the unit has a field of this name that is a loan or may be one. A
-// pattern marks the types that it writes, see labels.lyr. The path to the field does not
-// tell which type it has, which at worst refuses a program.
-let labels_loan : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b label node -> match node < load_word b 20 with
+let some_writes_loan : bytes -> bytes -> u32 -> bool :=
+  | g b node -> match node with
+    | 0 -> false
+    | _ when writes_loan g b node -> true
+    | _                           -> some_writes_loan g b (next_sibling b node)
+
+// The first node of a type below another one, or zero. A label tells nothing, and a
+// name in a pattern has its type there.
+let type_child : bytes -> u32 -> u32 :=
+  | b node -> match node_kind b node with
+    | 1  -> match part_written b node with
+      | written when written = node -> 0
+      | written -> written
+    | 11 -> next_sibling b (first_child b node)
+    | _  -> first_child b node
+
+// Whether a node is the name of a type with a loan in it.
+let names_holder : bytes -> bytes -> u32 -> bool :=
+  | g b node -> match is_kind b node tree_name with
     | false -> false
-    | true  -> (
-      let hit := match node_with b node tree_ascription 0 with
-        | false -> false
-        | true  -> match same_spelling b (first_child b node) label with
-          | false -> false
-          | true  -> lends_or_letter g b (next_sibling b (first_child b node));
-      match hit with
-        | true  -> true
-        | false -> labels_loan g b label (node + 20)
-    )
+    | true  -> match find_declared g b node with
+      | 0 -> false
+      | row when has_loans g row -> is_type_row g (row - 1)
+      | _                        -> false
 
-let lends_or_letter : bytes -> bytes -> u32 -> bool :=
-  | g b written -> match free_letter g b (unwrapped b written) with
+// Whether a declaration has to do with loans, once the sharers of the unit are known.
+let has_loans : bytes -> u32 -> bool :=
+  | g row -> 0 < get (g, generate_sharer_base + 4 + row)
+
+// Whether a value of a written type may have a loan in it, as a letter can stand for
+// one.
+let may_lend : bytes -> bytes -> u32 -> bool :=
+  | g b written -> match writes_loan g b written with
     | true  -> true
-    | false -> 0 < lent_written g b written
+    | false -> writes_letter g b written
+
+let writes_letter : bytes -> bytes -> u32 -> bool :=
+  | g b written -> match written with
+    | 0 -> false
+    | _ when free_letter g b written -> true
+    | _                              -> some_writes_letter g b (type_child b written)
+
+let some_writes_letter : bytes -> bytes -> u32 -> bool :=
+  | g b node -> match node with
+    | 0 -> false
+    | _ when writes_letter g b node -> true
+    | _                             -> some_writes_letter g b (next_sibling b node)
 
 // What a written ref t or mut t lends, also by the name of an alias, or zero.
 let lent_written : bytes -> bytes -> u32 -> u32 :=
@@ -121,52 +116,6 @@ let lent_written : bytes -> bytes -> u32 -> u32 :=
       | false -> 0
       | true  -> lent_node b head (next_sibling b head)
   )
-
-// Whether an expression ends in reading such a field. That gives the words of what the
-// field lends, and nothing in their type tells them from a new value.
-let reads_loan : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b node scope -> (
-    let inner := unwrapped b node;
-    let first := child_of b inner;
-    match node_kind b inner with
-      | 1  -> match bound_within b inner scope with
-        | bound_to step -> reads_loan g b (last_sibling b (first_child b step)) scope
-        | bound_around  -> false
-        | bound_apart   -> false
-      | 9  -> parts_read_loan g b first scope
-      | 10 -> reads_loan g b (last_sibling b first) scope
-      | 17 -> arms_read_loan g b (child_of b (sibling_of b first)) scope
-      | 25 -> reads_loan g b (next_sibling b first) scope
-      | 26 -> labels_loan g b (next_sibling b first) syntax_node_base
-      | _  -> false
-  )
-
-let parts_read_loan : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b part scope -> match part with
-    | 0 -> false
-    | _ when reads_loan g b part scope -> true
-    | _ -> parts_read_loan g b (next_sibling b part) scope
-
-let arms_read_loan : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b arm scope -> match arm with
-    | 0 -> false
-    | _ when reads_loan g b (arm_body b arm) scope -> true
-    | _ -> arms_read_loan g b (sibling_of b arm) scope
-
-// Whether a clause without a written result ends so.
-let clauses_read_loan : bytes -> bytes -> u32 -> bool :=
-  | g b node -> match node < load_word b 20 with
-    | false -> false
-    | true  -> (
-      let hit := match is_kind b node tree_clause with
-        | false -> false
-        | true  -> match result_of b node with
-          | 0 -> reads_loan g b (arm_body b node) (arm_body b node)
-          | _ -> false;
-      match hit with
-        | true  -> true
-        | false -> clauses_read_loan g b (node + 20)
-    )
 
 // The type that a declared function writes for what a call of it gives, or zero.
 let result_written : bytes -> bytes -> u32 -> u32 -> u32 :=

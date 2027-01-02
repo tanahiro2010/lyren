@@ -324,9 +324,9 @@ let function_gives_owned : bytes -> bytes -> u32 -> u32 -> bool :=
         | 0   -> (
           let body := arm_body b clause;
           match true with
-            | _ when hands_loan g b body body  -> false
-            | _ when reads_loan g b body body  -> false
-            | _ when makes_value g b body body -> true
+            | _ when hands_loan g b body body       -> false
+            | _ when reads_loan g b body loan_steps -> false
+            | _ when makes_value g b body body      -> true
             | _ -> type_shows_owned g b (path_type g b body)
         )
         | res -> is_owned_value g b (without_effect g b (child_of b res))

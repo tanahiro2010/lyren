@@ -94,16 +94,16 @@ let read_field_place : bytes -> bytes -> u32 -> (u32, u32) :=
   )
 
 // Whether a path, whose start has type ty, ends in words that only copy what a loan
-// lends. Their own address is not that of the place which the loan names. The words have
-// the same type as a value has, so what the fields write tells them apart.
+// lends. Their own address is not that of the place which the loan names. The words
+// have the same type as a value has, so what the fields write tells them apart.
 let names_copied_loan : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b node ty -> (
     let (_, _, copied) := follow_copies g b node ty;
     copied
   )
 
-// The type of what a path names, the type written for it, if any, and whether it is such
-// a copy. Behind a loan that has a place everything is in place again.
+// The type of what a path names, the type written for it, if any, and whether it is
+// such a copy. Behind a loan that has a place everything is in place again.
 let follow_copies : bytes -> bytes -> u32 -> u32 -> (u32, u32, bool) :=
   | g b node ty -> (
     let inner := unwrapped b node;
