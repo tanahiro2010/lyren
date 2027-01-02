@@ -134,8 +134,10 @@ let hex_digits : u64 -> string / alloc, fail oom :=
   | n when n < 16    -> "${digit n}"
   | n when n < 256   -> "${digit (n >> 4)}${digit (n & 15)}"
   | n when n < 4096  -> "${digit (n >> 8)}${digit ((n >> 4) & 15)}${digit (n & 15)}"
-  | n when n < 65536 ->
-    "${digit (n >> 12)}${digit ((n >> 8) & 15)}${digit ((n >> 4) & 15)}${digit (n & 15)}"
+  | n when n < 65536 -> (
+    let top := "${digit (n >> 12)}${digit ((n >> 8) & 15)}";
+    "${top}${digit ((n >> 4) & 15)}${digit (n & 15)}"
+  )
   | n -> (
     let high := hex_digits (n >> 16);
     let low  := n & 65535;
