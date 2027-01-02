@@ -277,7 +277,7 @@ A form without a lowering is `unsupported` with its place. The
 [driver](../cli/webassembly.lyr) then tries the generator. The following forms are
 among those that `next_coda` refuses.
 
-- `process`, host name lookup, and handlers the program writes for its own effects.
+- `process`, and [host name lookup](#names-of-hosts) in a command of Preview 1.
 - A closure that owns something, or one that can leave its frame with a local name
   for a [function that can fail](#functions-that-can-fail).
 - A [part](parts.lyr) that moves out of a record with more than 64 owning leaves.
