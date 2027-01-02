@@ -138,6 +138,7 @@ lyren/generate/pointers.lyr
 lyren/generate/sharers.lyr
 lyren/generate/pointer_addresses.lyr
 lyren/generate/kept_temps.lyr
+lyren/generate/loan_fields.lyr
 lyren/generate/empty_places.lyr
 lyren/generate/last_calls.lyr
 lyren/generate/lent_elements.lyr

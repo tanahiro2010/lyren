@@ -1,22 +1,23 @@
 // The places of values without a name that a call lends, in a unit that observes
-// addresses. By chapter 26 such a value lives to the end of the body around the call. So
-// its records are those of the body: two of them never have one address, and what the
-// call gives may point to them.
+// addresses. By chapter 26 such a value lives to the end of the body around the call.
+// So its records are those of the body: two of them never have one address, and what
+// the call gives may point to them.
 //
 // The type of the value is known only where the call is lowered, which is too late for
 // an entry below those of the arguments that wait. So the first run asks for the
-// records, see taken.lyr, and the next one makes them behind the inputs of the function.
-// Two rows of generate_demand_base hold a demand: the clauses of the function plus 2 with
-// the argument, and then the clauses plus 3 with the type of the place. The local of the
-// records has the argument as its name, which no name of the source spells.
+// records, see taken.lyr, and the next one makes them behind the inputs of the
+// function. Two rows of generate_demand_base hold a demand: the clauses of the function
+// plus 2 with the argument, and then the clauses plus 3 with the type of the place. The
+// local of the records has the argument as its name, which no name of the source
+// spells.
 let env.core.bool.(bool, false, true)
 let env.core.num.(u32)
 let env.s0.mem.(bytes)
 
 // Whether an expression makes a value that nobody else holds. A name or a field of one
 // stands for a place, and so may what a letter or a function value gives. But a name
-// that a step of a block binds gives its value as the block ends. The scope is the whole
-// expression that the question is about. No local is there yet for what it binds.
+// that a step of a block binds gives its value as the block ends. The scope is the
+// whole expression that the question is about. No local is there yet for what it binds.
 let makes_value : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b node scope -> (
     let inner := unwrapped b node;
@@ -28,7 +29,7 @@ let makes_value : bytes -> bytes -> u32 -> u32 -> bool :=
         | bound_to step -> (
           let bound := next_sibling b (first_child b step);
           match is_kind b bound tree_signature with
-            | true  -> is_owned_type g b (first_child b bound)
+            | true  -> is_owned_value g b (first_child b bound)
             | false -> makes_value g b bound scope
         )
       | 7 when hides_head b first scope -> false
@@ -80,35 +81,17 @@ let gives_owned_result : bytes -> bytes -> u32 -> bool :=
       | false -> is_owned_value g b head
   )
 
-// A fresh owned value: either a plain owned type or a nominal record whose fields are
-// owned types or shared loans of owned types.
+// Whether a written type is that of a value with words of its own: a plain owned type
+// or a declared record. What the fields of the record lend or own lies elsewhere, so
+// each call that gives one makes new words for the record itself.
 let is_owned_value : bytes -> bytes -> u32 -> bool :=
   | g b node -> match is_owned_type g b node with
     | true  -> true
     | false -> match node with
       | 0 -> false
-      | _ -> (
-        let inner := unwrapped b node;
-        let index := find_declared g b inner;
-        match index with
-          | 0 -> false
-          | _ when declared_kind g (index - 1) = kind_record ->
-            mixed_record_parts g b (first_record_part g b index)
-          | _                                                -> false
-      )
-
-let mixed_record_parts : bytes -> bytes -> u32 -> bool :=
-  | g b part -> match part with
-    | 0 -> true
-    | _ -> (
-      let written := part_written b (written_field b part);
-      let ok      := match written_ref b written with
-        | true  -> is_owned_type g b (without_loan g b written)
-        | false -> is_owned_type g b written;
-      match ok with
-        | true  -> mixed_record_parts g b (next_sibling b part)
-        | false -> false
-    )
+      | _ -> match find_declared g b (unwrapped b node) with
+        | 0     -> false
+        | index -> declared_kind g (index - 1) = kind_record
 
 // The type that a declared function writes for what a call of it gives, or zero.
 let result_written : bytes -> bytes -> u32 -> u32 -> u32 :=
@@ -162,8 +145,8 @@ let arms_hand_loan : bytes -> bytes -> u32 -> u32 -> bool :=
       | true  -> arms_hand_loan g b (sibling_of b arm) scope
       | false -> false
 
-// What a name in an expression stands for: something around it, the value of a step that
-// binds this name and nothing else, or a part that some other pattern takes out.
+// What a name in an expression stands for: something around it, the value of a step
+// that binds this name and nothing else, or a part that some other pattern takes out.
 let name_binding := (
   | bound_around
   | bound_to u32
@@ -282,7 +265,8 @@ let makes_option : bytes -> bytes -> u32 -> bool :=
     | makes_none   -> false
     | makes_other  -> false
 
-// Whether a written type is a loan, or a tuple, record, option, array or arrow with one.
+// Whether a written type is a loan, or a tuple, record, option, array or arrow with
+// one.
 let writes_loan : bytes -> bytes -> u32 -> bool :=
   | g b written -> writes_loan_in g b written 8
 
@@ -321,7 +305,8 @@ let parts_write_loan : bytes -> bytes -> u32 -> u32 -> bool :=
       | true  -> true
       | false -> parts_write_loan g b (next_sibling b part) depth
 
-// A local function can hold the syntax itself or a chosen declaration without a meaning.
+// A local function can hold the syntax itself or a chosen declaration without a
+// meaning.
 let local_body_code : bytes -> u32 -> u32 -> u32 :=
   | g ft code -> match true with
     | _ when opposite (code < syntax_node_base) -> code
@@ -367,11 +352,17 @@ let local_gives_owned : bytes -> bytes -> u32 -> bool :=
       | local -> (
         let ft := used_type g (local - 1);
         match true with
-          | _ when is_stored ft ->
-            has_shared_place g (part_type g ft (part_count g ft - 1))
+          | _ when is_stored ft              -> place_gives_owned g b ft
           | _ when opposite (is_function ft) -> false
           | _ -> function_gives_owned g b ft (shape_code g ft)
       )
+
+// The type of a place does not tell whether what its function gives is a value or the
+// copy of a loan, so a unit that has such copies leaves it open.
+let place_gives_owned : bytes -> bytes -> u32 -> bool :=
+  | g b ft -> match copies_loans g b with
+    | true  -> false
+    | false -> has_shared_place g (part_type g ft (part_count g ft - 1))
 
 let function_gives_owned : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b ft code -> match local_body_code g ft code with
@@ -388,7 +379,7 @@ let function_gives_owned : bytes -> bytes -> u32 -> u32 -> bool :=
             | _ when makes_value g b body body -> true
             | _ -> has_shared_place g (path_type g b body)
         )
-        | res -> is_owned_type g b (without_effect g b (child_of b res))
+        | res -> is_owned_value g b (without_effect g b (child_of b res))
     )
 
 // Tag a captured shared place with +1 so bind_held_from preserves local_shared.
@@ -420,117 +411,6 @@ let clause_borrows_place :
           let body := last_sibling b (first_child b (first_child b clause));
           lent_in g b name body
         )
-
-// Read a `storage` field inside a spread record place (e.g. `v.n` or `v.r.w`).
-let read_field_place : bytes -> bytes -> u32 -> (u32, u32) :=
-  | g b argument -> (
-    let node := unwrapped b argument;
-    match is_kind b node tree_select with
-      | false -> (0, 0)
-      | true  -> (
-        let (sel, own, word) := spread_storage_field g b node;
-        match sel with
-          | 0 -> (0, 0)
-          | _ -> (
-            let at := node_start b node;
-            let (_, handles) := read_place g own word at;
-            match true with
-              | _ when generation_failed g -> (0, 0)
-              | _ when sel = node          -> (own, handles)
-              | _ -> (
-                let (part, offset) := part_below g b sel node (owned_in own);
-                field_part_place part handles offset
-              )
-          )
-      )
-  )
-
-let field_part_place : u32 -> u32 -> u32 -> (u32, u32) :=
-  | part handles offset -> match part with
-    | 0 -> (0, 0)
-    | _ -> (place_of_type part, handles + offset)
-
-let part_below : bytes -> bytes -> u32 -> u32 -> u32 -> (u32, u32) :=
-  | g b stop node ty -> match true with
-    | _ when node = stop                 -> (ty, 0)
-    | _ when not_kind b node tree_select -> (0,  0)
-    | _ -> (
-      let base_nd := first_child b node;
-      let (whole, base) := part_below g b stop (unwrapped b base_nd) ty;
-      match is_product whole with
-        | false -> (0, 0)
-        | true  -> field_words g b whole 0 (first_field g b whole)
-          (next_sibling b base_nd) base
-    )
-
-let spread_storage_field : bytes -> bytes -> u32 -> (u32, u32, u32) :=
-  | g b node -> (
-    let atom := first_child b node;
-    let (ty, first) := place_around g b node;
-    match is_spread ty with
-      | true  -> (
-        let held := owned_in ty;
-        match is_product held with
-          | false -> (0, 0, 0)
-          | true  -> (
-            let (own, word) := field_words g b held 0 (first_field g b held)
-              (next_sibling b atom) first;
-            match is_storage own with
-              | true  -> (node, own, word)
-              | false -> (0, 0, 0)
-          )
-      )
-      | false -> match is_kind b (unwrapped b atom) tree_select with
-        | true  -> spread_storage_field g b (unwrapped b atom)
-        | false -> (0, 0, 0)
-  )
-
-// Whether an argument is a field of what is no place by itself, and lending it is more
-// than reading it.
-let lends_result : bytes -> bytes -> u32 -> bool :=
-  | g b argument -> (
-    let root := rooted b argument;
-    match true with
-      | _ when not_kind b (unwrapped b argument) tree_select -> false
-      | _ when opposite (gives_place b root)                 -> false
-      | _ when opposite (names_addresses g b)                -> false
-      | _ when hands_loan g b root root -> true
-      | _                               -> makes_value g b root root
-  )
-
-// A field of a loan is at the same word offset as in a stored product. Lower what gives
-// it once. A field of a new value gets a place of its own.
-let lend_result : bytes -> bytes -> u32 -> u32 -> bool -> (u32, u32, bool) :=
-  | g b argument expected allow_temp -> (
-    let at   := node_start b argument;
-    let root := rooted b argument;
-    let (ty, first) := lower g b (receiver_node b argument);
-    let lent  := is_storage ty;
-    let whole := match lent with
-      | true  -> owned_in ty
-      | false -> ty;
-    let (part, offset) := match generation_failed g with
-      | true  -> (0, 0)
-      | false -> part_of_element g b argument whole;
-    match true with
-      | _ when generation_failed g                -> (0, 0, false)
-      | _ when opposite (has_shared_place g part) -> refused_place g at
-      | _ when lent -> (place_of_type part, first + offset, false)
-      | _ when makes_value g b root root ->
-        fill_body_place g b argument (place_of_type part) (first + offset)
-      | _ when opposite allow_temp -> refused_place g at
-      | _ when opposite (place_of_type part = expected) -> refused_place g at
-      | _ -> (expected, temp_records g b (first + offset) part at, true)
-  )
-
-// What stands in front of the first field, with the parentheses of a block.
-let receiver_node : bytes -> u32 -> u32 :=
-  | b argument -> (
-    let held := first_child b (unwrapped b argument);
-    match is_kind b (unwrapped b held) tree_select with
-      | true  -> receiver_node b held
-      | false -> held
-  )
 
 let refused_place : bytes -> u32 -> (u32, u32, bool) :=
   | g at -> (
@@ -596,6 +476,20 @@ let holds_body_place : bytes -> bytes -> u32 -> u32 -> bool :=
         | false -> holds_body_place g b argument (local - 1)
     )
 
+// A part of the function that lends such a value needs its records. No name there tells
+// so, as the local has the argument as its name.
+let mark_body_places : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
+  | g b start stop local -> match local_floor g < local with
+    | false -> 0
+    | true  -> (
+      let name := local_name g (local - 1);
+      let _    := match true with
+        | _ when is_kind b name tree_name      -> 0
+        | _ when lies_within b name start stop -> mark_local g (local - 1)
+        | _                                    -> 0;
+      mark_body_places g b start stop (local - 1)
+    )
+
 // Ask the next run for the records. Tell whether this run is the one that asks.
 let ask_body_place : bytes -> u32 -> u32 -> bool :=
   | g argument place -> (
@@ -633,8 +527,8 @@ let body_place_row : bytes -> u32 -> u32 -> u32 -> u32 -> u32 :=
         | _                                                     -> row
     )
 
-// Make the records that earlier runs asked for in this function. They start as zero, and
-// the end of the body gives them back.
+// Make the records that earlier runs asked for in this function. They start as zero,
+// and the end of the body gives them back.
 let make_body_places : bytes -> bytes -> u32 -> u32 -> u32 :=
   | g b clauses row -> match true with
     | _ when generation_failed g -> 0

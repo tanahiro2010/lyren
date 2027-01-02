@@ -5,24 +5,6 @@ let env.core.bool.(bool, false, true)
 let env.core.num.(u32)
 let env.s0.mem.(bytes, get, put)
 
-// Whether the unit names any pointer address or derivation operation.
-let scans_addresses : bytes -> u32 -> bool :=
-  | b node -> match node < load_word b 20 with
-    | false -> false
-    | true  -> (
-      let hit := match is_kind b node tree_select with
-        | false -> false
-        | true  -> match pointer_call_of b (first_child b node) with
-          | tells_address  -> true
-          | moves_address  -> true
-          | moves_elements -> true
-          | maps_address   -> true
-          | _              -> false;
-      match hit with
-        | true  -> true
-        | false -> scans_addresses b (node + 20)
-    )
-
 // Cached scan for pointer address operations in byte 2 of `generate_writers`.
 let generate_addresses := 60674
 
@@ -206,9 +188,27 @@ let find_sharers : bytes -> bytes -> u32 :=
       let _   := clear_registers g (generate_sharer_base + 4) end;
       let _   := store_word g generate_sharer_base 1;
       let _   := scan_sharers g b syntax_node_base 0;
-      spread_sharers g b
+      let _   := spread_sharers g b;
+      note_copied_loans g b (declared_count g)
     )
     | _ -> 0
+
+// Whether some declaration gives a loan as a copy, since nothing that the analysis
+// follows asks for its address. A function value may still hold that declaration.
+let copies_loans : bytes -> bytes -> bool :=
+  | g b -> (
+    let _ := find_sharers g b;
+    get (g, generate_sharer_base + 4) = 1
+  )
+
+// The answer stays in the state of row zero, which no declaration has.
+let note_copied_loans : bytes -> bytes -> u32 -> u32 :=
+  | g b row -> match row with
+    | 0 -> 0
+    | _ when opposite (get (g, generate_sharer_base + 4 + row) = 1) ->
+      note_copied_loans g b (row - 1)
+    | _ when decl_gives_loan g b row 0 -> put (g, generate_sharer_base + 4, 1)
+    | _                                -> note_copied_loans g b (row - 1)
 
 let mark_sharer : bytes -> u32 -> u32 -> u32 :=
   | g row state -> match true with
@@ -219,26 +219,12 @@ let mark_sharer : bytes -> u32 -> u32 -> u32 :=
       match state with
         | 2 -> (
           let _ := match declared_kind g (row - 1) = kind_record with
-            | true  -> drop_record_entry g (row - 1) 0
+            | true  -> drop_record_entry g (row - 1)
             | false -> 0;
           store_word g generate_sharer_base (load_word g generate_sharer_base + 1)
         )
         | _ -> 0
     )
-
-// Invalidate a record entry collected before sharers were known so next_generate
-// re-reads its ref fields as shared places.
-let drop_record_entry : bytes -> u32 -> u32 -> u32 :=
-  | g index place -> (
-    let next := place + 2 + load_word g (product_word place);
-    match true with
-      | _ when place = load_word g generate_product_base -> 0
-      | _ when load_word g (product_word (place + 1)) = index + 1 -> (
-        let _ := store_word g (product_word (place + 1)) 0;
-        declare_state g index 0
-      )
-      | _ -> drop_record_entry g index next
-  )
 
 let scan_sharers : bytes -> bytes -> u32 -> u32 -> u32 :=
   | g b node seen -> match true with
@@ -591,8 +577,9 @@ let lent_by_call : bytes -> bytes -> u32 -> bool :=
       | _  -> false
   )
 
-// A pointer to a loan without a place here. Nothing in the unit asks for its address, and
-// reading it after the loan has ended is an error of the program. So it has the value.
+// A pointer to a loan without a place here. Nothing in the unit asks for its address,
+// and reading it after the loan has ended is an error of the program. So it has the
+// value.
 let point_to_value : bytes -> bytes -> u32 -> (u32, u32) :=
   | g b argument -> (
     let at := node_start b argument;

@@ -175,7 +175,8 @@ See [the room check](../coda/README.md#room-for-next_coda).
     [empty_places.lyr](empty_places.lyr)
     ([owners.md](owners.md#places-that-begin-empty)), [last_calls.lyr](last_calls.lyr),
     [exchanges.lyr](exchanges.lyr) ([owners.md](owners.md#places)),
-    [kept_temps.lyr](kept_temps.lyr), [lent_elements.lyr](lent_elements.lyr),
+    [kept_temps.lyr](kept_temps.lyr), [loan_fields.lyr](loan_fields.lyr),
+    [lent_elements.lyr](lent_elements.lyr),
     [lent_rows.lyr](lent_rows.lyr), [small_places.lyr](small_places.lyr),
     [arrays.lyr](arrays.lyr),
     [nested.lyr](nested.lyr) ([inner arrays](arrays.md#inner-arrays)),

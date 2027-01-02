@@ -66,6 +66,11 @@ The first number is the one of the function among the declarations.
   arithmetic or three for bitwise joins. The other operand stays in the
   caller. If these attempts fail, the generator reports the limit of the
   second run.
+- **Components.** All components of a tuple or a record wait for the last one, and so
+  would the words that calls gave for each. On that attempt, an operator that joins two
+  calls or more, as in `(f a - f b < 1, f c - f d < 1)`, gets a returning part. The
+  caller names only its result. A part also takes the records that the body made for an
+  argument in it, see [kept_temps.lyr](kept_temps.lyr).
 - **Words without names.** In such a second run a copy that only the next call reads
   takes no names if they would not fit: the call has `(cell_read m v1)` as an argument.
   So has one that takes a result, with `(kept m 1)`, and the cells made of a result. A

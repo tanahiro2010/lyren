@@ -5,7 +5,8 @@
 //     handle (`r_i >= machine_cell_first > 0`, spaced by >= 2 between distinct cells)
 //     and `0 <= apart <= stride <= 16`.
 //   - Value-backed (only for `ptr.from_ref` of a by-value `ref` parameter, or of what a
-//     declared function lends, when no address operation appears in the unit): `(val_0, ..., val_{w-1}, 64)`.
+//     declared function lends, when no address operation appears in the unit):
+//     `(val_0, ..., val_{w-1}, 64)`.
 //
 // The 64-bit address of a cell-backed pointer is `r_0 * 16 + apart` in 64-bit
 // unsigned arithmetic, so every live place gets a nonzero address with 32 bytes
@@ -331,6 +332,13 @@ let owned_mark : bytes -> bytes -> u32 -> u32 -> u32 :=
     | false -> match is_owned_expr g b value with
       | true  -> local_owned
       | false -> 0
+
+// The mark says too that each word of the value can have a record. A new record with an
+// array in it is fresh as well, but a clause that writes one borrows it.
+let plain_owned_mark : bytes -> u32 -> u32 -> u32 :=
+  | g ty marks -> match has_shared_place g ty with
+    | true  -> marks / local_owned % 2 * local_owned
+    | false -> 0
 
 let is_owned_expr : bytes -> bytes -> u32 -> bool :=
   | g b node -> (

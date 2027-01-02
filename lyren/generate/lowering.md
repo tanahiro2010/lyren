@@ -244,6 +244,14 @@ other status is success.
   share an address, and no call in tail position takes one along. A part of a tuple or an
   option can be such a place, too
   ([MEM.ADDR.230–241](../.x/tests/ownership/pointers/lent_results.lyr)).
+  A path through a `ref` or `mut` field goes on at the place that the field lends, also
+  from a record that a call gives, or through several such fields
+  ([loan_fields.lyr](loan_fields.lyr),
+  [MEM.ADDR.261–268](../.x/tests/ownership/pointers/function_loans.lyr)). What such a
+  record owns ends once the field is read, before the call that takes it. A function in a
+  place has no mark that its result is the copy of a loan. So where the unit has such
+  copies, an address of that result is
+  [unsupported](../../tests/compiler/placement/values/pointer_copied_loan.lyr).
   A name in a block or an arm stands for what binds it last there. Only the value of a
   step that binds this name alone tells whether it is a copy or a loan. Any other pattern
   that hides the name leaves the place unsupported

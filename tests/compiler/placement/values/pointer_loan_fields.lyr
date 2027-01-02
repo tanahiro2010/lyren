@@ -1,0 +1,51 @@
+// A record that a call gives owns a box and holds two loans. The box ends as soon as
+// the field is read, so each turn has one at a time and the heap is as it was at the
+// end.
+let env.core.(
+  bool.(bool, false, true),
+  effect.(diverge, fail),
+  failure.(oom),
+  mem.(alloc, box, ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let big := (
+  k : u32,
+  w : u32,
+)
+
+let view := (
+  n : u32,
+  r : ref big,
+)
+
+let held := (
+  b : box u32,
+  r : ref big,
+  v : view,
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let make : u32 -> ref big -> held / alloc, fail oom :=
+  | n o -> held (b := box n, r := o, v := view (n := n, r := o))
+
+let turn :
+  u32 -> ref big -> u32 -> u32 / address_observation, alloc, fail oom, diverge :=
+  | 0 _ n -> n
+  | i o n -> (
+    let first  := addr (make i o).r.w - addr o.w < 1;
+    let second := addr (make i o).v.r.k - addr o.k < 1;
+    let plain  := addr (make i o).v.n - addr o.k < 1;
+    match (first, second, plain) with
+      | (true, true, false) -> turn (i - 1) o (n + 1)
+      | _                   -> turn (i - 1) o n
+  )
+
+let main :=
+  | () -> (
+    let o := big (k := 7, w := 8);
+    turn 2 o 0
+  )

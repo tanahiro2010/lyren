@@ -22,8 +22,8 @@ let type_table_step  := 67108864
 let is_spread : u32 -> bool :=
   | ty -> ty - type_spread_base < 11 * type_spread_row
 
-// Whether a type is the place of a value without an owner. A tuple, a record or an option
-// may hold such a loan of its caller's value as one of its parts.
+// Whether a type is the place of a value without an owner. A tuple, a record or an
+// option may hold such a loan of its caller's value as one of its parts.
 let loan_component : u32 -> bool :=
   | ty -> match is_storage ty with
     | false -> false
@@ -31,7 +31,8 @@ let loan_component : u32 -> bool :=
       | true  -> false
       | false -> 0 < words_of ty
 
-// The one-word places whose value the pattern of an option or a tuple may be a literal of.
+// The one-word places whose value the pattern of an option or a tuple may be a literal
+// of.
 let scalar_loan_payload : u32 -> bool :=
   | ty -> match ty = type_place_base + type_word with
     | true  -> true
@@ -42,9 +43,9 @@ let is_storage : u32 -> bool :=
     | true  -> true
     | false -> is_spread ty
 
-// A value in a row of words with owners has a place too, whose code keeps owner_mark. What
-// reads it has a loan, see loan_of. A box or a sum in a slot, a vec and a cell have one
-// record for what names them, and the code is that of the loan.
+// A value in a row of words with owners has a place too, whose code keeps owner_mark.
+// What reads it has a loan, see loan_of. A box or a sum in a slot, a vec and a cell
+// have one record for what names them, and the code is that of the loan.
 let place_of_type : u32 -> u32 :=
   | ty -> match true with
     | _ when shows_product ty -> place_of_type (ty - lent_mark + owner_mark)
@@ -146,8 +147,9 @@ let rooted : bytes -> u32 -> u32 :=
 let names_place : bytes -> u32 -> bool :=
   | b node -> node_kind b (rooted b node) = tree_name
 
-// Whether the unit names from_mut or mem or writes a local anywhere. The answer is
-// kept, see arena.lyr.
+// Whether the unit names from_mut or mem, writes a local or asks for an address
+// anywhere. In any other unit nobody can tell the place behind mut t from a copy of its
+// words. The answer is kept, see arena.lyr.
 let names_writers : bytes -> bytes -> bool :=
   | g b -> match get (g, generate_writers) with
     | 1 -> false
@@ -182,10 +184,32 @@ let finds_word : bytes -> u32 -> u32 -> u32 -> bool :=
       | 7  -> match hands_field b node with
         | true  -> true
         | false -> finds_word b word (node + 20) limit
+      | 26 -> match asks_address b node with
+        | true  -> true
+        | false -> finds_word b word (node + 20) limit
       | _  -> finds_word b word (node + 20) limit
 
-// Whether a node is f p.xs where that input of f is a mut one, so that an input p needs a
-// place for the same reason.
+// Whether a path names an operation on the address of a pointer.
+let asks_address : bytes -> u32 -> bool :=
+  | b node -> match pointer_call_of b (first_child b node) with
+    | tells_address  -> true
+    | moves_address  -> true
+    | moves_elements -> true
+    | maps_address   -> true
+    | _              -> false
+
+// Whether the unit has such a node.
+let scans_addresses : bytes -> u32 -> bool :=
+  | b node -> match node < load_word b 20 with
+    | false -> false
+    | true  -> match node_kind b node = tree_select with
+      | false -> scans_addresses b (node + 20)
+      | true  -> match asks_address b node with
+        | true  -> true
+        | false -> scans_addresses b (node + 20)
+
+// Whether a node is f p.xs where that input of f is a mut one, so that an input p needs
+// a place for the same reason.
 let hands_field : bytes -> u32 -> bool :=
   | b node -> match node_kind b node = tree_apply with
     | false -> false
@@ -421,7 +445,8 @@ let makes_place : bytes -> u32 -> bool :=
       | false -> false
   )
 
-// Whether x := e; ends behind an offset, so that it may fill x again after a move there.
+// Whether x := e; ends behind an offset, so that it may fill x again after a move
+// there.
 let filled_later : bytes -> u32 -> u32 -> u32 -> bool :=
   | b name at node -> match true with
     | _ when node = 0 -> false

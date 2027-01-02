@@ -11,6 +11,8 @@ say of them.
 | pointer_input | A function writes its own input, and a second local hides a written one. | `value (false, 4)` |
 | pointer_lent | Two pointers to a field that a function lends, one of them through a function that picks an input. The generator gives the value, since nothing asks for an address. | `value 42` |
 | pointer_lent_address | The call runs once. The pointer to a field of its result names the same field of the input even when its neighbor holds the same value. | `log lend`, then `value (8, 0, false)` |
+| pointer_loan_fields | Fields of a record from a call, which owns a box and holds loans. The box ends once the field is read, and a plain field gets a place of its own. | `heap+2 heap-2` and `heap+1 heap-1` three times each, then `value 2` |
+| pointer_copied_loan | A function in a place hands on a loan that the generator copied, which its type does not tell. | unsupported expression at `addr (f x)` |
 | pointer_request | A written local as the input of an operation, which copies it. | `value 40` |
 | pointer_failure | A write before a failure stays. | `value (3, ok 2, err 30)` |
 | place_turns | 100,000 turns whose number has a record, since a call takes it, in a unit that writes a local. | `value 705282704` |

@@ -1,3 +1,4 @@
+pointer_copied_loan unsupported expression at addr
 pointer_escaping_capture unsupported expression at addr
 pointer_escaping_closure unsupported expression at addr
 pointer_fail_temp_ref unsupported expression at oops
@@ -7,6 +8,7 @@ pointer_indexed passed
 pointer_input passed
 pointer_lent passed
 pointer_lent_address passed
+pointer_loan_fields passed in parts
 pointer_payload passed
 pointer_place passed
 pointer_ref_rvalue passed

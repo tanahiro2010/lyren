@@ -77,7 +77,9 @@ let value_onto : bytes -> bytes -> u32 -> u32 -> bool -> (u32, u32) :=
         | _ when 0 < part    -> tuple_onto g b part at
         | _ -> (
           let _ := note_guess g b node;
-          let (found, value) := lower g b node;
+          let (found, value) := match split_component g b node with
+            | true  -> lower_part g b node (unwind_count g) arithmetic_input false
+            | false -> lower g b node;
           let (ty, operand) := match tuple_future g b found tuple with
             | true  -> (known_future g b found at, value)
             | false -> placed_part g b node found value tuple at;

@@ -593,7 +593,7 @@ let keep_value : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 :=
     let entry := match holds with
       | true  -> push_unwind g (drop_action g ty) operand at
       | false -> 0;
-    let owned_flag  := marks / local_owned % 2 * local_owned;
+    let owned_flag  := plain_owned_mark g (unplaced found) marks;
     let shared_flag := match true with
       | _ when opposite (is_storage found) -> 0
       | _ when places_owner found          -> 0

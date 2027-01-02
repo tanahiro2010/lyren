@@ -75,10 +75,10 @@ let take_tail : bytes -> u32 -> u32 :=
 // several and a task keep their words in records of their own, see futures.lyr, so
 // they stay. So does a function that may pause, whose points name its own variables.
 //
-// Where a run ended because a function had too many names or levels, the next one begins
-// parts early, also with a last element, see taken.lyr. It may need more than is left.
-// A run after that does so in a sequence that ends no body too, as the rest behind a local
-// arena, whose value comes back.
+// Where a run ended because a function had too many names or levels, the next one
+// begins parts early, also with a last element, see taken.lyr. It may need more than is
+// left. A run after that does so in a sequence that ends no body too, as the rest
+// behind a local arena, whose value comes back.
 //
 // After computing the subject of a final match on a retry, split before
 // opening its payload. A pipeline input can also need a part of its own
@@ -136,6 +136,30 @@ let split_input : bytes -> bytes -> u32 -> bool :=
     | _ when opposite (taken_among g 0 3 0) -> false
     | _ when node_detail b argument = call_piped -> fills_function g b argument 0 0 true
     | _                                          -> false
+
+// All components of a tuple wait for the last one, and so do the names of the words
+// that calls gave for them. In (f a - f b < 1, f c - f d < 1) each one only needs its
+// bool. So on the last attempt an operator over two calls or more gets a part of its
+// own, which takes fewer names than the calls do.
+let split_component : bytes -> bytes -> u32 -> bool :=
+  | g b node -> match true with
+    | _ when opposite (returning_parts g)              -> false
+    | _ when joined_calls b (unwrapped b node) 0 8 < 2 -> false
+    | _ when fills_function g b (unwrapped b node) 0 0 true -> true
+    | _                                                     -> false
+
+// How many calls the operators of an expression join, not counting those in a call.
+let joined_calls : bytes -> u32 -> u32 -> u32 -> u32 :=
+  | b node count depth -> match true with
+    | _ when depth = 0 -> count
+    | _ when node_kind b node = tree_apply            -> count + 1
+    | _ when opposite (node_kind b node = tree_infix) -> count
+    | _ -> (
+      let left  := first_child b node;
+      let right := next_sibling b left;
+      let more  := joined_calls b (unwrapped b left) count (depth - 1);
+      joined_calls b (unwrapped b right) more (depth - 1)
+    )
 
 let holds_task : bytes -> u32 -> bool :=
   | g i -> match local_floor g < i with
@@ -283,10 +307,14 @@ let plan_part : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
     let _     := clear_registers g generate_newest_base generate_earlier_base;
     let left  := mark_locals g b (local_floor g) first 0;
     let _     := mark_remaining g b element left;
-    let _     := mark_part_word g subject;
-    let _     := mark_entries g (first + 1);
-    let _     := mark_watched g 1;
-    let _     := mark_part_word g (pause_register g 28);
+    let _     := match element with
+      | 0 -> 0
+      | _ -> mark_body_places g b (node_start b element)
+        (node_end b (last_sibling b element)) (local_count g);
+    let _ := mark_part_word g subject;
+    let _ := mark_entries g (first + 1);
+    let _ := mark_watched g 1;
+    let _ := mark_part_word g (pause_register g 28);
     number_words g 1 0
   )
 
@@ -407,8 +435,8 @@ let rename_words : bytes -> u32 -> u32 :=
     rename_entries g (first + 1)
   )
 
-// The part may move an owner that an attempt around it watches, and then it writes to the
-// cell of that owner. An entry that only asks for a cell has none yet.
+// The part may move an owner that an attempt around it watches, and then it writes to
+// the cell of that owner. An entry that only asks for a cell has none yet.
 let mark_watched : bytes -> u32 -> u32 :=
   | g entry -> match unwind_count g < entry with
     | true  -> 0
@@ -428,8 +456,8 @@ let rename_watched : bytes -> u32 -> u32 :=
       rename_watched g (entry + 1)
     )
 
-// The cells by their numbers in front of the part: how many entries there are, and a word
-// for each.
+// The cells by their numbers in front of the part: how many entries there are, and a
+// word for each.
 let keep_watched : bytes -> bytes :=
   | g -> (
     let count := unwind_count g;
