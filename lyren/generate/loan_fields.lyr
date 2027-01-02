@@ -84,13 +84,105 @@ let read_field_place : bytes -> bytes -> u32 -> (u32, u32) :=
       | _ when local = 0         -> (0, false)
       | _ when gave_away g local -> (0, false)
       | _                        -> crosses_loan g b node ty;
-    match crossed with
-      | false -> (0, 0)
-      | true  -> (
+    match true with
+      | _ when opposite crossed              -> (0, 0)
+      | _ when names_copied_loan g b node ty -> (0, 0)
+      | _ -> (
         let (part, place, _) := follow_path g b node ty (local_operand g (local - 1));
         (part, place)
       )
   )
+
+// Whether a path, whose start has type ty, ends in words that only copy what a loan
+// lends. Their own address is not that of the place which the loan names. The words have
+// the same type as a value has, so what the fields write tells them apart.
+let names_copied_loan : bytes -> bytes -> u32 -> u32 -> bool :=
+  | g b node ty -> (
+    let (_, _, copied) := follow_copies g b node ty;
+    copied
+  )
+
+// The type of what a path names, the type written for it, if any, and whether it is such
+// a copy. Behind a loan that has a place everything is in place again.
+let follow_copies : bytes -> bytes -> u32 -> u32 -> (u32, u32, bool) :=
+  | g b node ty -> (
+    let inner := unwrapped b node;
+    match is_kind b inner tree_select with
+      | false -> (ty, 0, false)
+      | true  -> (
+        let atom := first_child b inner;
+        let (held, around, copied) := follow_copies g b atom ty;
+        let whole := unplaced held;
+        match is_product whole with
+          | false -> (0, 0, true)
+          | true  -> (
+            let label := next_sibling b atom;
+            let (own, _) := field_words g b whole 0 (first_field g b whole) label 0;
+            let written := field_type_written g b whole around label;
+            let loses   := match true with
+              | _ when is_storage own -> false
+              | _ when copied         -> true
+              | _ when written = 0    -> copies_loans g b
+              | _ when free_letter g b written -> copies_loans g b
+              | _                              -> 0 < lent_written g b written;
+            (own, written, loses)
+          )
+      )
+  )
+
+// The type that the declaration of a record writes for a field. A tuple has no
+// declaration, so there around is the type written for it, if any. The labels of new t
+// are those of t.
+let field_type_written : bytes -> bytes -> u32 -> u32 -> u32 -> u32 :=
+  | g b whole around label -> match declared_owner g whole with
+    | 0     -> type_of_label b (parts_meant g b around) label
+    | owner -> match is_nominal g b whole with
+      | false -> type_of_label b (first_field g b whole) label
+      | true  -> (
+        let inner := unwrapped b (declared_value g (owner - 1));
+        let held  := match is_kind b inner tree_apply with
+          | true  -> next_sibling b (first_child b inner)
+          | false -> 0;
+        match held with
+          | 0 -> 0
+          | _ when 0 < lent_written g b held -> held
+          | _ -> type_of_label b (parts_meant g b held) label
+      )
+
+// The first field of a written tuple type or of a record that a type names, or zero.
+let parts_meant : bytes -> bytes -> u32 -> u32 :=
+  | g b written -> match written with
+    | 0 -> 0
+    | _ -> (
+      let inner := type_behind g b written 64;
+      let row   := match is_kind b inner tree_name with
+        | true  -> find_declared g b inner
+        | false -> 0;
+      match row with
+        | 0 -> first_part b inner
+        | _ when declared_kind g (row - 1) = kind_record -> first_record_part g b row
+        | _                                              -> 0
+    )
+
+let type_of_label : bytes -> u32 -> u32 -> u32 :=
+  | b field label -> match field with
+    | 0 -> 0
+    | _ when same_spelling b label (field_label b field) ->
+      unwrapped b (part_written b (written_field b field))
+    | _ -> type_of_label b (next_sibling b field) label
+
+// Whether a field of a place is such a copy, where its address would show that. A path
+// to read it, or to an owner, which has one place for all its loans, goes on.
+let hides_copied_loan : bytes -> bytes -> u32 -> u32 -> bool :=
+  | g b node own -> match true with
+    | _ when opposite (names_addresses g b)    -> false
+    | _ when opposite (has_shared_place g own) -> false
+    | _ -> (
+      let local := named_local g b (rooted b node);
+      match found_local_type g local with
+        | 0  -> false
+        | ty -> names_copied_loan g b node ty
+    )
 
 // Whether an argument is a field of what a call, a block or a match gives, and lending
 // it is more than reading it.
@@ -119,6 +211,7 @@ let lend_result : bytes -> bytes -> u32 -> u32 -> bool -> (u32, u32, bool) :=
     let (given, place, temp) := match true with
       | _ when generation_failed g -> (0, 0, false)
       | _ when part = 0            -> refused_place g at
+      | _ when names_copied_loan g b argument ty -> refused_place g at
       | _ when lent -> match has_shared_place g (owned_in part) with
         | true  -> (part, operand, false)
         | false -> refused_place g at
@@ -190,11 +283,39 @@ let holds_entry : bytes -> u32 -> u32 -> u32 -> bool :=
   | g held part stop -> match part = stop with
     | true  -> false
     | false -> (
-      let ty  := load_word g (product_word part);
-      let hit := match in_line ty with
-        | true  -> product_place ty = held
+      let ty := load_word g (product_word part);
+      // A mut field has the place of the record.
+      let own := match is_spread ty with
+        | true  -> owned_in ty
+        | false -> ty;
+      let hit := match in_line own with
+        | true  -> product_place own = held
         | false -> false;
       match hit with
         | true  -> true
         | false -> holds_entry g held (part + 1) stop
     )
+
+// The type of a field of a place and the first record of its words.
+let part_records : bytes -> bytes -> u32 -> (u32, u32) :=
+  | g b node -> (
+    let atom := first_child b node;
+    let (ty, first) := place_around g b node;
+    let held := match true with
+      | _ when is_spread ty  -> owned_in ty
+      | _ when is_product ty -> ty
+      | _                    -> 0;
+    match is_product held with
+      | false -> (0, 0)
+      | true  -> (
+        let fields := first_field g b held;
+        let label  := next_sibling b atom;
+        let (own, word) := field_words g b held 0 fields label first;
+        match true with
+          | _ when is_spread ty   -> match is_storage own with
+            | true  -> (0, 0)
+            | false -> (own, word)
+          | _ when is_storage own -> (own, word)
+          | _                     -> (0, 0)
+      )
+  )

@@ -248,10 +248,18 @@ other status is success.
   from a record that a call gives, or through several such fields
   ([loan_fields.lyr](loan_fields.lyr),
   [MEM.ADDR.261–268](../.x/tests/ownership/pointers/function_loans.lyr)). What such a
-  record owns ends once the field is read, before the call that takes it. A function in a
-  place has no mark that its result is the copy of a loan. So where the unit has such
-  copies, an address of that result is
-  [unsupported](../../tests/compiler/placement/values/pointer_copied_loan.lyr).
+  record owns ends once the field is read, before the call that takes it. Records that
+  wrap the record and names of aliases lead there too
+  ([MEM.ADDR.269–275](../.x/tests/ownership/pointers/wrapped_loans.lyr)).
+  The words that copy a loan have the type of a value, but an address of them would be
+  wrong. So a path that ends in a field which the source writes as a loan, yet which has
+  no place, is unsupported. So is an address of what a function value gives
+  ([a place](../../tests/compiler/placement/values/pointer_copied_loan.lyr),
+  [a tuple](../../tests/compiler/placement/values/pointer_copied_part.lyr)) if some
+  declaration of the unit may copy a loan. One with loans that no address asks for does,
+  unless it writes a result without any. A closure or a local that
+  [reads](../../tests/compiler/placement/values/pointer_read_loan.lyr) such a field has a
+  copy as well.
   A name in a block or an arm stands for what binds it last there. Only the value of a
   step that binds this name alone tells whether it is a copy or a loan. Any other pattern
   that hides the name leaves the place unsupported

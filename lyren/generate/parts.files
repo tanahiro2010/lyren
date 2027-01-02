@@ -135,6 +135,7 @@ lyren/generate/texts.lyr
 lyren/generate/read_texts.lyr
 lyren/generate/octets.lyr
 lyren/generate/pointers.lyr
+lyren/generate/loan_types.lyr
 lyren/generate/sharers.lyr
 lyren/generate/pointer_addresses.lyr
 lyren/generate/kept_temps.lyr

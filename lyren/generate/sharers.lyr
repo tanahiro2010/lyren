@@ -14,12 +14,6 @@ let names_addresses : bytes -> bytes -> bool :=
     | 2 -> true
     | _ -> scans_addresses b syntax_node_base |> keep_answer g generate_addresses
 
-// Whether a written type node is `ref ...`.
-let written_ref : bytes -> u32 -> bool :=
-  | b node -> match node with
-    | 0 -> false
-    | _ -> prelude_code b (first_child b (unwrapped b node)) = word_ref
-
 let generate_sharer_base := 24580
 
 let is_sharer : bytes -> u32 -> bool :=
@@ -188,27 +182,89 @@ let find_sharers : bytes -> bytes -> u32 :=
       let _   := clear_registers g (generate_sharer_base + 4) end;
       let _   := store_word g generate_sharer_base 1;
       let _   := scan_sharers g b syntax_node_base 0;
+      let _   := note_holders g b;
       let _   := spread_sharers g b;
-      note_copied_loans g b (declared_count g)
+      match clauses_read_loan g b syntax_node_base with
+        | true  -> put (g, generate_sharer_base + 4, 1)
+        | false -> note_copied_loans g b (declared_count g)
     )
     | _ -> 0
 
-// Whether some declaration gives a loan as a copy, since nothing that the analysis
-// follows asks for its address. A function value may still hold that declaration.
+// Whether what a function of the unit gives may be the copy of a loan. A function value
+// can hold any of them, and its type does not tell. Without addresses a copy is as good
+// as a value, and the unit has no states.
 let copies_loans : bytes -> bytes -> bool :=
-  | g b -> (
-    let _ := find_sharers g b;
-    get (g, generate_sharer_base + 4) = 1
-  )
+  | g b -> match names_addresses g b with
+    | false -> false
+    | true  -> (
+      let _ := find_sharers g b;
+      get (g, generate_sharer_base + 4) = 1
+    )
 
 // The answer stays in the state of row zero, which no declaration has.
 let note_copied_loans : bytes -> bytes -> u32 -> u32 :=
   | g b row -> match row with
     | 0 -> 0
-    | _ when opposite (get (g, generate_sharer_base + 4 + row) = 1) ->
-      note_copied_loans g b (row - 1)
-    | _ when decl_gives_loan g b row 0 -> put (g, generate_sharer_base + 4, 1)
-    | _                                -> note_copied_loans g b (row - 1)
+    | _ when may_copy_loan g b row -> put (g, generate_sharer_base + 4, 1)
+    | _                            -> note_copied_loans g b (row - 1)
+
+// A declaration with loans that is no sharer copies them, and a type is as bad as a
+// function, since a closure can take such a field. Only a written result without a loan
+// rules that out. A sharer without a written result may hand on an input that it copied.
+let may_copy_loan : bytes -> bytes -> u32 -> bool :=
+  | g b row -> (
+    let state   := get (g, generate_sharer_base + 4 + row);
+    let clauses := is_kind b (declared_value g (row - 1)) tree_clauses;
+    let written := match clauses with
+      | true  -> result_written g b row 0
+      | false -> 0;
+    match true with
+      | _ when state = 0   -> false
+      | _ when 0 < written -> match state with
+        | 1 -> writes_loan g b written
+        | _ -> false
+      | _ when state = 1   -> true
+      | _ when opposite clauses -> false
+      | _                       -> decl_takes_ref g b row 0 0
+  )
+
+// The name of a type with a loan in it is as good as the word ref, for whoever writes it.
+let note_holders : bytes -> bytes -> u32 :=
+  | g b -> match note_holder_nodes g b (load_word b 20 - 20) 0 false with
+    | true  -> note_holders g b
+    | false -> 0
+
+let note_holder_nodes : bytes -> bytes -> u32 -> u32 -> bool -> bool :=
+  | g b node declaration found -> match true with
+    | _ when node < syntax_node_base   -> found
+    | _ when parser_declaration b node ->
+      note_holder_nodes g b (node - 20) node found
+    | _ -> (
+      let row := match is_kind b node tree_name with
+        | true  -> find_declared g b node
+        | false -> 0;
+      let holds := match get (g, generate_sharer_base + 4 + row) with
+        | 0 -> false
+        | _ -> is_type_row g (row - 1);
+      let owner := match true with
+        | _ when opposite holds -> 0
+        | _ when load_word b 52 < node ->
+          row_of_declaration g b (nodes_at b (node_start b node))
+        | _                            -> row_of_declaration g b declaration;
+      let more := match true with
+        | _ when owner = 0 -> found
+        | _ when 0 < get (g, generate_sharer_base + 4 + owner) -> found
+        | _ -> mark_sharer g owner 1 = 0;
+      note_holder_nodes g b (node - 20) declaration more
+    )
+
+let is_type_row : bytes -> u32 -> bool :=
+  | g index -> match declared_kind g index with
+    | kind when kind = kind_function    -> false
+    | kind when kind = kind_constructor -> false
+    | kind when kind = kind_provider    -> false
+    | kind when kind = kind_value       -> false
+    | _                                 -> true
 
 let mark_sharer : bytes -> u32 -> u32 -> u32 :=
   | g row state -> match true with
@@ -347,22 +403,6 @@ let spread_record_sharer : bytes -> u32 -> u32 -> u32 -> u32 :=
     | _ when owner_state = 2   -> mark_sharer g callee 2
     | _                        -> 0
 
-// Whether a declared record directly holds a `ref` field (not behind an arrow).
-let record_holds_ref : bytes -> bytes -> u32 -> bool :=
-  | g b row -> match declared_kind g (row - 1) = kind_record with
-    | false -> false
-    | true  -> fields_hold_ref g b (first_record_part g b row)
-
-let first_record_part : bytes -> bytes -> u32 -> u32 :=
-  | g b row -> first_part b (fields_written b (declared_value g (row - 1)))
-
-let fields_hold_ref : bytes -> bytes -> u32 -> bool :=
-  | g b part -> match part with
-    | 0 -> false
-    | _ -> match written_ref b (part_written b (written_field b part)) with
-      | true  -> true
-      | false -> fields_hold_ref g b (next_sibling b part)
-
 // Whether a `ref`-returning expression `expr` in `owner` flows into a sharer's `ref`
 // input, `ptr.from_ref`, or the return value of a `ref`-returning sharer `owner`.
 let ref_reaches_sharer : bytes -> bytes -> u32 -> u32 -> u32 -> bool :=
@@ -402,6 +442,7 @@ let ref_reaches_sharer : bytes -> bytes -> u32 -> u32 -> u32 -> bool :=
           | _ when from_clauses -> 0
           | _ when from_ref     -> 1
           | _ when prelude_code b head = word_ref -> parent
+          | _ when prelude_code b head = word_mut -> parent
           | _ when takes     -> 1
           | _ when 0 < taker -> match declared_kind g (taker - 1) = kind_record with
             | true  -> parent
@@ -504,66 +545,6 @@ let parts_reach_sharer : bytes -> bytes -> u32 -> u32 -> u32 -> u32 -> bool :=
       | true  -> true
       | false -> parts_reach_sharer g b (next_sibling b part) owner scope depth
 
-// When `written = 0`, whether declaration `row` returns a type containing a loan.
-let decl_gives_loan : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b row written -> match written with
-    | 0 -> (
-      let after := next_sibling b (declared_name g (row - 1));
-      let value := declared_value g (row - 1);
-      let res   := match is_kind b value tree_clauses with
-        | true  -> next_sibling b (first_child b (first_child b value))
-        | false -> 0;
-      match true with
-        | _ when is_kind b after tree_signature ->
-          decl_gives_loan g b 0 (first_child b after)
-        | _ when is_kind b res tree_result ->
-          writes_loan g b (without_effect g b (child_of b res))
-        | _                                -> false
-    )
-    | _ -> match arrow_of b written with
-      | 0 -> writes_loan g b (without_effect g b written)
-      | _ -> decl_gives_loan g b 0 (arrow_target b (arrow_of b written))
-
-// When `written = 0`, whether declaration `row` returns `ref ...`; otherwise walks
-// arrow targets of `written`.
-let decl_gives_ref : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b row written -> match written with
-    | 0 -> (
-      let after := next_sibling b (declared_name g (row - 1));
-      let value := declared_value g (row - 1);
-      let res   := match is_kind b value tree_clauses with
-        | true  -> next_sibling b (first_child b (first_child b value))
-        | false -> 0;
-      match true with
-        | _ when is_kind b after tree_signature ->
-          decl_gives_ref g b 0 (first_child b after)
-        | _ when is_kind b res tree_result ->
-          written_ref b (without_effect g b (child_of b res))
-        | _                                -> false
-    )
-    | _ -> match arrow_of b written with
-      | 0 -> written_ref b (without_effect g b written)
-      | _ -> decl_gives_ref g b 0 (arrow_target b (arrow_of b written))
-
-// When `row > 0`, whether declaration `row` takes `ref` (any input if `index = 0`,
-// or 1-based input `index`); when `row = 0`, scans `pattern` onward.
-let decl_takes_ref : bytes -> bytes -> u32 -> u32 -> u32 -> bool :=
-  | g b row pattern index -> match true with
-    | _ when 0 < row     -> (
-      let value := declared_value g (row - 1);
-      match is_kind b value tree_clauses with
-        | false -> true
-        | true  -> decl_takes_ref g b 0
-          (first_child b (first_child b (first_child b value))) index
-    )
-    | _ when pattern = 0 -> false
-    | _ when index < 2   -> match writes_loan g b (input_written b pattern) with
-      | true  -> true
-      | false -> match index with
-        | 0 -> decl_takes_ref g b 0 (next_sibling b pattern) 0
-        | _ -> false
-    | _                  -> decl_takes_ref g b 0 (next_sibling b pattern) (index - 1)
-
 // Whether an argument is what a declared function lends, or a field of it. A temporary
 // value is none. It ends with its body, and the generator gives it no place.
 let lent_by_call : bytes -> bytes -> u32 -> bool :=
@@ -611,10 +592,13 @@ let shared_pointer_place : bytes -> bytes -> u32 -> (u32, u32) :=
         | _ when generation_failed g      -> (0, 0)
         | _ when opposite (is_storage ty) -> not_lowered g (node_start b argument)
         | _ -> (
-          let (part, offset) := part_of_element g b argument (owned_in ty);
-          match pointed part with
-            | true  -> (place_of_type part, first + offset)
-            | false -> not_lowered g (node_start b argument)
+          let (part, place, _) := follow_path g b argument ty first;
+          match true with
+            | _ when generation_failed g -> (0, 0)
+            | _ when names_copied_loan g b argument ty ->
+              not_lowered g (node_start b argument)
+            | _ when pointed (owned_in part) -> (part, place)
+            | _                              -> not_lowered g (node_start b argument)
         )
     )
 

@@ -38,6 +38,7 @@ let makes_value : bytes -> bytes -> u32 -> u32 -> bool :=
         | 0 -> makes_value g b (last_sibling b first) scope
         | _ -> false
       | 17 -> arms_make_value g b (child_of b (sibling_of b first)) scope
+      | 26 when labels_loan g b (next_sibling b first) syntax_node_base -> false
       | 26 -> makes_value g b first scope
       | _  -> is_owned_expr g b inner
   )
@@ -93,24 +94,6 @@ let is_owned_value : bytes -> bytes -> u32 -> bool :=
         | 0     -> false
         | index -> declared_kind g (index - 1) = kind_record
 
-// The type that a declared function writes for what a call of it gives, or zero.
-let result_written : bytes -> bytes -> u32 -> u32 -> u32 :=
-  | g b row written -> match written with
-    | 0 -> (
-      let after  := next_sibling b (declared_name g (row - 1));
-      let clause := first_child b (declared_value g (row - 1));
-      let result := sibling_of b (child_of b clause);
-      match true with
-        | _ when is_kind b after tree_signature ->
-          result_written g b row (first_child b after)
-        | _ when is_kind b result tree_result   ->
-          without_effect g b (child_of b result)
-        | _                                     -> 0
-    )
-    | _ -> match arrow_of b written with
-      | 0     -> without_effect g b written
-      | arrow -> result_written g b row (arrow_target b arrow)
-
 // Whether what a field belongs to is a loan that a call, a block or a match gives. The
 // scope is the same as for makes_value.
 let hands_loan : bytes -> bytes -> u32 -> u32 -> bool :=
@@ -126,7 +109,7 @@ let hands_loan : bytes -> bytes -> u32 -> u32 -> bool :=
         | bound_to step -> (
           let bound := next_sibling b (first_child b step);
           match is_kind b bound tree_signature with
-            | true  -> written_ref b (first_child b bound)
+            | true  -> means_ref g b (first_child b bound)
             | false -> hands_loan g b bound scope
         )
       | 7 when hides_head b first scope -> hidden_gives_ref g b first scope
@@ -265,46 +248,6 @@ let makes_option : bytes -> bytes -> u32 -> bool :=
     | makes_none   -> false
     | makes_other  -> false
 
-// Whether a written type is a loan, or a tuple, record, option, array or arrow with
-// one.
-let writes_loan : bytes -> bytes -> u32 -> bool :=
-  | g b written -> writes_loan_in g b written 8
-
-let writes_loan_in : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b written depth -> match true with
-    | _ when written = 0 -> false
-    | _ when depth = 0   -> false
-    | _ -> (
-      let inner := unwrapped b written;
-      let arrow := aliased_arrow g b inner;
-      let next  := depth - 1;
-      match true with
-        | _ when written_ref b inner -> true
-        | _ when 0 < arrow -> match writes_loan_in g b (first_child b arrow) next with
-          | true  -> true
-          | false -> writes_loan_in g b (arrow_target b arrow) next
-        | _ when 0 < first_part b inner    ->
-          parts_write_loan g b (first_part b inner) next
-        | _ when is_kind b inner tree_name -> match find_declared g b inner with
-          | 0 -> false
-          | row when declared_kind g (row - 1) = kind_record ->
-            parts_write_loan g b (first_record_part g b row) next
-          | _                                                -> false
-        | _ when not_kind b inner tree_apply -> false
-        | _ when prelude_code b (first_child b inner) = word_array ->
-          writes_loan_in g b (next_sibling b (first_child b inner)) next
-        | _ -> match option_argument g b inner with
-          | held when held = inner -> false
-          | held -> writes_loan_in g b held next
-    )
-
-let parts_write_loan : bytes -> bytes -> u32 -> u32 -> bool :=
-  | g b part depth -> match part with
-    | 0 -> false
-    | _ -> match writes_loan_in g b (part_written b (written_field b part)) depth with
-      | true  -> true
-      | false -> parts_write_loan g b (next_sibling b part) depth
-
 // A local function can hold the syntax itself or a chosen declaration without a
 // meaning.
 let local_body_code : bytes -> u32 -> u32 -> u32 :=
@@ -340,7 +283,7 @@ let function_gives_ref : bytes -> bytes -> u32 -> u32 -> bool :=
           let body := arm_body b clause;
           hands_loan g b body body
         )
-        | res -> written_ref b (without_effect g b (child_of b res))
+        | res -> means_ref g b (without_effect g b (child_of b res))
     )
 
 // Whether a call whose head is a local function returns a fresh copyable value.
@@ -357,17 +300,23 @@ let local_gives_owned : bytes -> bytes -> u32 -> bool :=
           | _ -> function_gives_owned g b ft (shape_code g ft)
       )
 
-// The type of a place does not tell whether what its function gives is a value or the
-// copy of a loan, so a unit that has such copies leaves it open.
 let place_gives_owned : bytes -> bytes -> u32 -> bool :=
-  | g b ft -> match copies_loans g b with
+  | g b ft -> type_shows_owned g b (part_type g ft (part_count g ft - 1))
+
+// A type does not tell whether the words are a value or the copy of a loan, so a unit
+// that has such copies leaves it open.
+let type_shows_owned : bytes -> bytes -> u32 -> bool :=
+  | g b ty -> match copies_loans g b with
     | true  -> false
-    | false -> has_shared_place g (part_type g ft (part_count g ft - 1))
+    | false -> has_shared_place g ty
 
 let function_gives_owned : bytes -> bytes -> u32 -> u32 -> bool :=
   | g b ft code -> match local_body_code g ft code with
-    | 0 when chosen g ft -> has_shared_place g (declared_meaning g (code - 1))
-    | 0 -> gives_owned_result g b (declared_name g (code - 1))
+    | 0 -> match gives_owned_result g b (declared_name g (code - 1)) with
+      | true  -> true
+      | false -> match chosen g ft with
+        | true  -> type_shows_owned g b (declared_meaning g (code - 1))
+        | false -> false
     | node when not_kind b node tree_clauses -> false
     | node -> (
       let clause := first_child b node;
@@ -376,8 +325,9 @@ let function_gives_owned : bytes -> bytes -> u32 -> u32 -> bool :=
           let body := arm_body b clause;
           match true with
             | _ when hands_loan g b body body  -> false
+            | _ when reads_loan g b body body  -> false
             | _ when makes_value g b body body -> true
-            | _ -> has_shared_place g (path_type g b body)
+            | _ -> type_shows_owned g b (path_type g b body)
         )
         | res -> is_owned_value g b (without_effect g b (child_of b res))
     )
