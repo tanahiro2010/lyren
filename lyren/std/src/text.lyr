@@ -621,14 +621,20 @@ let first_blank : u32 -> bytes -> u32 :=
   )
   | at _ -> at
 
+// Two gaps go into one piece, since each new piece of the result costs more than a part.
 let replace_more :
   u32 -> u32 -> search.needle -> str -> str -> string -> string / alloc, fail oom :=
   | 0 _ _ other _ made -> "${made}${other}"
   | left from gap other text made -> match seek from gap (str.bytes text) with
     | none    -> "${made}${other}${between from (str.len text) text}"
     | some at -> (
-      let more := "${made}${other}${between from at text}";
-      replace_more (left - 1) (at + slice.len gap.part) gap other text more
+      let (part, next) := (between from at text, at + slice.len gap.part);
+      match seek next gap (str.bytes text) with
+        | none -> "${made}${other}${part}${other}${between next (str.len text) text}"
+        | some later -> (
+          let more := "${made}${other}${part}${other}${between next later text}";
+          replace_more (left - 1) (later + slice.len gap.part) gap other text more
+        )
     )
 
 // Whether a text follows a pattern that has a * in front. The part behind its last *

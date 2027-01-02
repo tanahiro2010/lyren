@@ -16,6 +16,8 @@ let main :=
       every there_and_back
     with it "does what replace does"
       every replaced
+    with it "changes any number of gaps"
+      changing 9
     with it "puts a gap between texts and nowhere else"
       few ()
       growing 40
@@ -46,6 +48,19 @@ let there_and_back : str -> str -> () / missed, alloc, fail oom :=
 let replaced : str -> str -> () / missed, alloc, fail oom :=
   | gap line ->
     expect (text.parts gap line |> text.join "<>") (text.replace gap "<>" line)
+
+// Replace takes two gaps at a time, so try odd and even numbers of them, with text and
+// without any behind the last one.
+let changing : u32 -> () / missed, alloc, fail oom :=
+  | 0 -> ()
+  | n -> (
+    let line := text.repeat n "é, ";
+    let form := string.view line;
+    replaced ", " form;
+    replaced ","  form;
+    replaced "é"  form;
+    changing (n - 1)
+  )
 
 let few : () -> () / missed, alloc, fail oom :=
   | () -> (
