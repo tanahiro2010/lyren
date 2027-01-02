@@ -404,13 +404,14 @@ fails, the log shows the first line of the reply of the checker below its name.
   decryption computes them. The extraction needs only `gcd d e = 1` for the
   difference d of the challenges, which `below_prime` derives from a prime e above d.
   No counterpart in Mathlib was found.
-- **Graph isomorphism.** isomorphism.lyr has no probabilities either. A prover without a
-  relabelling of g onto h answers at most one question for each commitment, so it passes
-  a round with the chance 1/2 and k rounds with `2 ^ -k`. `matched` pairs the
-  permutation s of the prover with the permutation p after s of the simulator, and r
-  with q after r back. So with permutations that are equally likely both send the same
-  commitments and answers with the same chances, and the statements show the pairing and
-  leave the chances to the reader. A permutation is a function on the vertices below n
+- **Graph isomorphism.** isomorphism.lyr has no probabilities either. If g and h are
+  not isomorphic, a prover can answer at most one question for each commitment. When
+  the verifier chooses uniformly and independently after each commitment, the chance
+  of passing is at most 1/2 for one round and at most `2 ^ -k` for all k rounds.
+  For isomorphic graphs, `matched` pairs the prover's permutation s with the
+  simulator's p after s and takes r back to q after r. With uniform permutations
+  the two give the same distribution of commitments and answers for each question.
+  The proof establishes the pairing. A permutation is a function on the vertices below n
   with an inverse there, and relabelled graphs agree on the pairs of vertices below n,
   so no equality of functions is needed. That graph isomorphism is hard to decide is no
   part of the statements. Goldreich, Micali and Wigderson give each statement in NP a
