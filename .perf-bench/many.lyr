@@ -33,5 +33,5 @@ let main :=
   | () -> (
   let word  := text.repeat 16 "v";
   let pairs := build 200 (string.view word) nil;
-  println "${run 3000 pairs 0}"
+  println "${run 12000 pairs 0}"
 )
