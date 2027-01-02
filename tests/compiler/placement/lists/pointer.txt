@@ -42,3 +42,8 @@ pointer_snapshot_address unsupported expression at samples
 pointer_temp_pass_ref unsupported expression at addr
 pointer_unnamed unsupported expression at u32
 pointer_wide passed
+pointer_word_arm unsupported expression at addr
+pointer_word_label unsupported expression at addr
+pointer_word_part unsupported expression at addr
+pointer_word_step unsupported expression at addr
+pointer_word_value passed

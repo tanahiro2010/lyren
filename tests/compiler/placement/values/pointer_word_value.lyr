@@ -1,0 +1,51 @@
+// Locals with the names true and a constructor that hold numbers have places of their
+// own. Without a local of its name, true is a value in an arm and behind it.
+let env.core.(
+  bool.(bool, false, true),
+  mem.(mut, ref),
+  num.(u32, u64),
+  ptr.(ptr),
+)
+
+let view := (
+  n : u32,
+  r : ref u32,
+)
+
+let side := (
+  | left
+  | right
+)
+
+let addr : ref u32 -> u64 / address_observation :=
+  | r -> ptr.address (ptr.from_ref r)
+
+let of : ref u32 -> view :=
+  | x -> view (n := 1, r := x)
+
+let main :=
+  | () -> (
+    let x := u32 7;
+    let f := mut (
+      | (v : view) (b : bool) -> (
+        let true := v.n;
+        match b with
+          | true  -> true
+          | false -> 2
+      )
+    );
+    let g := mut (
+      | (v : view) (s : side) -> (
+        let left := v.n;
+        match s with
+          | right -> left
+          | _     -> left + 1
+      )
+    );
+    let h := mut (
+      | (b : bool) -> match b with
+        | true  -> true
+        | false -> false
+    );
+    (addr (f (of x) true) - addr x < 1, addr (g (of x) right) - addr x < 1, h true)
+  )

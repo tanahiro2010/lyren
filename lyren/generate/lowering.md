@@ -270,7 +270,10 @@ other status is success.
   [loan_values.lyr](loan_values.lyr) asks what binds each name there, and what it cannot
   tell counts as a loan.
   The label of a field, a type and a constructor in a pattern
-  [bind no name](../../tests/compiler/placement/values/pointer_label_step.lyr).
+  [bind no name](../../tests/compiler/placement/values/pointer_label_step.lyr), and
+  neither do `true`, `false` and `none` in an arm, even if
+  [a local has that name](../../tests/compiler/placement/values/pointer_word_arm.lyr).
+  Such a local hides a constructor, which is a binder then.
   `ref v.r.b` gives the place at the end of its path, if `v.r` is a loan or `v` is one
   ([a program](../../tests/compiler/placement/values/pointer_lent_path.lyr),
   [MEM.ADDR.277](../.x/tests/ownership/pointers/wrapped_loans.lyr)). Without such a place

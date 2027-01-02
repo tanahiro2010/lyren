@@ -26,6 +26,9 @@ say of them.
 | pointer_label_step, pointer_label_arm | Behind `let q := v.r;` a pattern `boxed (q := k,)` takes a record apart. Its `q` is a label, so the last `q` is still the loan. | unsupported expression at `addr` |
 | pointer_label_outside | That pattern stands around the closure. | unsupported expression at `addr` |
 | pointer_label_input | A label or a type of the first input has the name of the second one, which gives its loan on. | `value (0, 0)` |
+| pointer_word_arm, pointer_word_part, pointer_word_label | Behind `let true := v.r;` an arm `true` still compares with the word, also in a tuple, with a type, behind a label and by the name of an import. So the last `true` is the loan. | unsupported expression at `addr` |
+| pointer_word_step | `let y := true;` behind that local copies the loan. | unsupported expression at `addr` |
+| pointer_word_value | Such a local holds a number, or has the name of a constructor, which it hides. | `value (false, false, true)` |
 | pointer_lent_path | `ref v.r.b` and `ref o.v.r.b` lend the place behind the loan, from closures, a place, a declaration and a step. | six times 0, then `false` twice |
 | pointer_read_value | The same patterns take numbers out, which have places of their own. | `value (false, false, false, false, 0)` |
 | pointer_read_beside | An arm gives on a loan under a written result, which says nothing of the function in a place beside it. | `value (false, 0)` |
